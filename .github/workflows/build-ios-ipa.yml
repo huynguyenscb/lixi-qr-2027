@@ -70,6 +70,10 @@ jobs:
         working-directory: lixi_qr_2027
         run: flutter pub get
 
+      - name: Generate app launcher icons
+        working-directory: lixi_qr_2027
+        run: dart run flutter_launcher_icons
+
       - name: Build unsigned Release iOS app
         working-directory: lixi_qr_2027
         env:
