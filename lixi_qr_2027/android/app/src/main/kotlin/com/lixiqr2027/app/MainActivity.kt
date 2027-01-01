@@ -1,0 +1,92 @@
+package com.lixiqr2027.app
+
+import android.app.WallpaperManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.util.DisplayMetrics
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+class MainActivity : FlutterActivity() {
+    private val CHANNEL = "com.lixiqr2027/wallpaper"
+    private val executor = Executors.newSingleThreadExecutor()
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setWallpaper") {
+                    val filePath = call.argument<String>("filePath")
+                    val target = call.argument<String>("target") ?: "lock"
+
+                    if (filePath.isNullOrEmpty() || !File(filePath).exists()) {
+                        result.error("FILE_NOT_FOUND", "Không tìm thấy tệp ảnh hình nền.", null)
+                        return@setMethodCallHandler
+                    }
+
+                    executor.execute {
+                        try {
+                            val original = BitmapFactory.decodeFile(filePath)
+                                ?: throw IllegalStateException("Không đọc được dữ liệu ảnh PNG.")
+                            val fitted = centerCropToScreen(original)
+                            val wm = WallpaperManager.getInstance(applicationContext)
+
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                                when (target) {
+                                    "home" -> wm.setBitmap(fitted, null, true, WallpaperManager.FLAG_SYSTEM)
+                                    "both" -> {
+                                        wm.setBitmap(fitted, null, true, WallpaperManager.FLAG_SYSTEM)
+                                        wm.setBitmap(fitted, null, true, WallpaperManager.FLAG_LOCK)
+                                    }
+                                    else -> wm.setBitmap(fitted, null, true, WallpaperManager.FLAG_LOCK)
+                                }
+                            } else {
+                                wm.setBitmap(fitted)
+                            }
+
+                            if (fitted !== original) fitted.recycle()
+                            original.recycle()
+
+                            runOnUiThread { result.success(true) }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                result.error("SET_WALLPAPER_FAILED", e.message ?: "Lỗi không xác định", null)
+                            }
+                        }
+                    }
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    private fun centerCropToScreen(src: Bitmap): Bitmap {
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.getRealMetrics(metrics)
+        val screenW = metrics.widthPixels.coerceAtLeast(1)
+        val screenH = metrics.heightPixels.coerceAtLeast(1)
+
+        val scale = max(screenW.toFloat() / src.width, screenH.toFloat() / src.height)
+        val scaledW = (src.width * scale).roundToInt().coerceAtLeast(screenW)
+        val scaledH = (src.height * scale).roundToInt().coerceAtLeast(screenH)
+        val scaled = Bitmap.createScaledBitmap(src, scaledW, scaledH, true)
+
+        val x = ((scaledW - screenW) / 2).coerceAtLeast(0)
+        val y = ((scaledH - screenH) / 2).coerceAtLeast(0)
+        val cropped = Bitmap.createBitmap(scaled, x, y, screenW, screenH)
+        if (scaled !== cropped) scaled.recycle()
+        return cropped
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
+    }
+}

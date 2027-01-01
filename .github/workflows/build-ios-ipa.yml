@@ -1,0 +1,121 @@
+name: Build Lì Xì QR 2027 iOS IPA (Unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub-hosted macOS runner label'
+        required: false
+        default: 'macos-latest'
+        type: choice
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
+  push:
+    branches:
+      - main
+    paths:
+      - 'lixi_qr_2027/**'
+      - '.github/workflows/build-ios-ipa.yml'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned IPA on macOS
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read app version
+        id: meta
+        run: |
+          FULL_VER=$(grep '^version:' lixi_qr_2027/pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          VER="${FULL_VER%%+*}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "App version: $VER (tag v$VER)"
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Scaffold Flutter iOS project preserving custom Info.plist & main.dart
+        working-directory: lixi_qr_2027
+        run: |
+          mkdir -p /tmp/custom_backup
+          cp lib/main.dart /tmp/custom_backup/main.dart
+          cp ios/Runner/Info.plist /tmp/custom_backup/Info.plist
+
+          flutter create --org com.lixiqr2027 --project-name lixi_qr_2027 --platforms=ios .
+
+          cp /tmp/custom_backup/main.dart lib/main.dart
+          cp /tmp/custom_backup/Info.plist ios/Runner/Info.plist
+          rm -f test/widget_test.dart
+
+      - name: Install Flutter dependencies
+        working-directory: lixi_qr_2027
+        run: flutter pub get
+
+      - name: Build unsigned Release iOS app
+        working-directory: lixi_qr_2027
+        env:
+          AI_PROXY_URL: ${{ secrets.AI_PROXY_URL }}
+        run: |
+          if [ -n "$AI_PROXY_URL" ]; then
+            flutter build ios --release --no-codesign --dart-define=AI_PROXY_URL="$AI_PROXY_URL"
+          else
+            flutter build ios --release --no-codesign
+          fi
+
+      - name: Package Payload into unsigned IPA
+        working-directory: lixi_qr_2027
+        run: |
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Runner.app not found at $APP_PATH"
+            ls -la build/ios/iphoneos/ || true
+            exit 1
+          fi
+          rm -rf build-ipa
+          mkdir -p build-ipa/Payload
+          cp -R "$APP_PATH" build-ipa/Payload/
+          cd build-ipa
+          zip -qry LiXiQR2027-unsigned.ipa Payload
+          cp LiXiQR2027-unsigned.ipa "LiXiQR2027-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa"
+          ls -lh *.ipa
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LiXiQR2027-unsigned-ipa
+          path: lixi_qr_2027/build-ipa/LiXiQR2027-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
+          retention-days: 30
+
+      - name: Publish iOS IPA to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Lì Xì QR 2027 ${{ steps.meta.outputs.tag }}"
+          body: |
+            Bản phát hành **Lì Xì QR 2027 ${{ steps.meta.outputs.tag }}** (Tết Đinh Mùi 2027 — Mùng 1: 06/02/2027)
+
+            - File `.ipa` chưa ký (unsigned) — dùng Sideloadly / AltStore / TrollStore để cài thử lên iPhone, hoặc ký chứng chỉ Apple Developer khi phát hành.
+          files: lixi_qr_2027/build-ipa/LiXiQR2027-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,68 @@
+{
+  "qr_greetings": [
+    { "id": "qr_01", "role": "all", "style": "trang_trong", "text": "Chúc mừng năm mới 2027 an khang thịnh vượng" },
+    { "id": "qr_02", "role": "all", "style": "trang_trong", "text": "Xuân Đinh Mùi 2027 vạn sự như ý phát tài" },
+    { "id": "qr_03", "role": "all", "style": "am_ap", "text": "Chúc gia đình năm mới bình an và hạnh phúc" },
+    { "id": "qr_04", "role": "all", "style": "ngan_gon", "text": "Lì xì đầu xuân 2027 vạn sự cát tường" },
+    { "id": "qr_05", "role": "all", "style": "ngan_gon", "text": "Tấn tài tấn lộc xuân Đinh Mùi 2027" },
+    { "id": "qr_06", "role": "all", "style": "hai_huoc", "text": "Lì xì lấy hên cả năm tiền vào như nước" },
+    { "id": "qr_07", "role": "all", "style": "hai_huoc", "text": "Chúc năm 2027 ví dày tâm an cười suốt năm" },
+    { "id": "qr_08", "role": "all", "style": "am_ap", "text": "Chúc năm mới sức khỏe dồi dào vạn điều may" },
+    { "id": "qr_09", "role": "all", "style": "trang_trong", "text": "Kính chúc năm mới 2027 phú quý vinh hoa" },
+    { "id": "qr_10", "role": "all", "style": "ngan_gon", "text": "Chúc mừng năm mới 2027 tài lộc đầy nhà" },
+    { "id": "qr_11", "role": "all", "style": "hai_huoc", "text": "Chuyển nhẹ lấy lộc năm mới rủng rỉnh nha" },
+    { "id": "qr_12", "role": "all", "style": "am_ap", "text": "Xuân về chúc bình an may mắn tròn đầy 2027" }
+  ],
+  "card_greetings": [
+    { "id": "cg_01", "role": "all", "style": "trang_trong", "text": "Chúc Mừng Năm Mới 2027\nAn Khang Thịnh Vượng — Vạn Sự Như Ý" },
+    { "id": "cg_02", "role": "all", "style": "trang_trong", "text": "Xuân Đinh Mùi 2027\nPhúc Lộc Đầy Nhà — Tài Lộc Dồi Dào" },
+    { "id": "cg_03", "role": "all", "style": "am_ap", "text": "Kính chúc gia đình một năm mới\nBình an, khỏe mạnh và tràn ngập tiếng cười" },
+    { "id": "cg_04", "role": "all", "style": "hai_huoc", "text": "Quét nhẹ một cái — Lộc đến cả năm\nTết Đinh Mùi 2027 rực rỡ nhé!" },
+    { "id": "cg_05", "role": "all", "style": "ngan_gon", "text": "Tấn Tài Tấn Lộc\nXuân Đinh Mùi 2027" },
+    { "id": "cg_06", "role": "ong_ba", "style": "trang_trong", "text": "Kính chúc Ông Bà năm mới 2027\nSống lâu trăm tuổi, mạnh khỏe bình an" },
+    { "id": "cg_07", "role": "ba_me", "style": "am_ap", "text": "Chúc Ba Mẹ năm mới luôn khỏe mạnh,\ntươi vui và mãi là điểm tựa của gia đình" },
+    { "id": "cg_08", "role": "ban_be", "style": "hai_huoc", "text": "Năm mới 2027: Tiền vô như nước,\ntình duyên nở rộ, hết sầu hết âu lo!" },
+    { "id": "cg_09", "role": "sep", "style": "trang_trong", "text": "Kính chúc Anh/Chị năm mới 2027\nCông thành danh toại, vạn sự hanh thông" },
+    { "id": "cg_10", "role": "tre_em", "style": "am_ap", "text": "Chúc con hay ăn chóng lớn,\nhọc giỏi chăm ngoan, năm mới thật vui!" }
+  ],
+  "thank_you_replies": [
+    { "id": "ty_01", "role": "ong_ba", "style": "trang_trong", "text": "Con cảm ơn Ông Bà rất nhiều ạ! Con kính chúc Ông Bà năm mới Đinh Mùi 2027 dồi dào sức khỏe, sống lâu trăm tuổi và luôn vui khỏe bên con cháu ạ." },
+    { "id": "ty_02", "role": "ong_ba", "style": "am_ap", "text": "Con nhận được lộc của Ông Bà rồi ạ, con cảm ơn Ông Bà nhiều lắm! Chúc Ông Bà một năm mới thật ấm áp, bình an và lúc nào cũng cười tươi ạ." },
+    { "id": "ty_03", "role": "ong_ba", "style": "ngan_gon", "text": "Con cảm ơn lộc Ông Bà ạ! Kính chúc Ông Bà năm 2027 thật mạnh khỏe và bình an ạ." },
+
+    { "id": "ty_04", "role": "ba_me", "style": "am_ap", "text": "Con cảm ơn Ba Mẹ nhiều ạ! Năm mới 2027 con chúc Ba Mẹ luôn mạnh khỏe, bớt vất vả và lúc nào cũng hạnh phúc bên tụi con." },
+    { "id": "ty_05", "role": "ba_me", "style": "trang_trong", "text": "Con trân trọng cảm ơn bao lì xì của Ba Mẹ ạ. Kính chúc Ba Mẹ xuân Đinh Mùi an khang, sức khỏe dồi dào và vạn sự bình an." },
+    { "id": "ty_06", "role": "ba_me", "style": "hai_huoc", "text": "Cảm ơn nhà tài trợ lớn nhất đời con! Chúc Ba Mẹ năm mới 2027 trẻ mãi không già, năm nay con cố gắng ngoan gấp đôi ạ." },
+    { "id": "ty_07", "role": "ba_me", "style": "ngan_gon", "text": "Con cảm ơn Ba Mẹ ạ! Chúc Ba Mẹ năm mới khỏe mạnh và thật nhiều niềm vui." },
+
+    { "id": "ty_08", "role": "co_chu", "style": "trang_trong", "text": "Con cảm ơn Cô/Chú/Bác đã lì xì đầu năm ạ! Con kính chúc Cô/Chú/Bác cùng gia đình năm mới 2027 an khang thịnh vượng, sức khỏe dồi dào và vạn sự như ý ạ." },
+    { "id": "ty_09", "role": "co_chu", "style": "am_ap", "text": "Con nhận được lộc đầu xuân rồi ạ, cảm ơn Cô/Chú/Bác nhiều lắm! Chúc cả nhà mình một năm mới rộn ràng tiếng cười và gặp thật nhiều may mắn." },
+    { "id": "ty_10", "role": "co_chu", "style": "ngan_gon", "text": "Con cảm ơn lộc của Cô/Chú/Bác ạ! Chúc gia đình năm 2027 an khang và vạn sự cát tường ạ." },
+
+    { "id": "ty_11", "role": "anh_chi", "style": "am_ap", "text": "Em cảm ơn anh/chị đã lì xì lấy hên đầu năm ạ! Chúc anh/chị năm mới 2027 công việc thuận lợi, tài lộc rủng rỉnh và luôn thật hạnh phúc." },
+    { "id": "ty_12", "role": "anh_chi", "style": "hai_huoc", "text": "Nhận lộc anh/chị mà thấy cả năm 2027 sáng bừng rồi nè! Chúc anh/chị năm mới tiền vô ào ào, năm sau lì xì em còn xịn hơn nữa nha!" },
+    { "id": "ty_13", "role": "anh_chi", "style": "ngan_gon", "text": "Em cảm ơn anh/chị nhiều nha! Chúc anh/chị năm 2027 phát tài phát lộc và vạn sự như ý." },
+
+    { "id": "ty_14", "role": "sep", "style": "trang_trong", "text": "Em chân thành cảm ơn lộc đầu xuân của Anh/Chị ạ! Kính chúc Anh/Chị năm mới Đinh Mùi 2027 dồi dào sức khỏe, sự nghiệp thăng tiến vượt bậc và tiếp tục dẫn dắt đội ngũ gặt hái nhiều thành công mới ạ." },
+    { "id": "ty_15", "role": "sep", "style": "am_ap", "text": "Em cảm ơn Anh/Chị rất nhiều vì bao lì xì ý nghĩa đầu năm ạ! Chúc Anh/Chị và gia đình một năm mới an khang, bình an và thật nhiều niềm vui." },
+    { "id": "ty_16", "role": "sep", "style": "ngan_gon", "text": "Em cảm ơn lộc của Anh/Chị ạ! Kính chúc Anh/Chị năm 2027 vạn sự hanh thông và thành công rực rỡ." },
+
+    { "id": "ty_17", "role": "dong_nghiep", "style": "am_ap", "text": "Cảm ơn bạn/anh/chị rất nhiều vì lộc đầu năm nha! Chúc năm mới 2027 công việc suôn sẻ, KPI nhẹ nhàng, lương thưởng tăng đều và luôn vui vẻ." },
+    { "id": "ty_18", "role": "dong_nghiep", "style": "hai_huoc", "text": "Đa tạ lộc mở bát đầu xuân! Chúc bạn năm 2027 deadline không dí, sếp cưng hết mực, thưởng Tết dày cộp nha!" },
+    { "id": "ty_19", "role": "dong_nghiep", "style": "ngan_gon", "text": "Cảm ơn lì xì đầu năm nha! Chúc bạn 2027 thật nhiều may mắn, bùng nổ thành công." },
+
+    { "id": "ty_20", "role": "ban_be", "style": "hai_huoc", "text": "Cảm ơn đại gia đã lì xì đầu xuân nha! Chúc bạn năm Đinh Mùi 2027 tiền tiêu không hết, tình duyên nở rộ và sớm khao mình thêm chầu cà phê nhé!" },
+    { "id": "ty_21", "role": "ban_be", "style": "am_ap", "text": "Cảm ơn bạn hiền vì món quà đầu năm đầy may mắn! Chúc bạn một năm 2027 thật rực rỡ, khỏe mạnh, bình an và đạt được mọi dự định nhé." },
+    { "id": "ty_22", "role": "ban_be", "style": "ngan_gon", "text": "Cảm ơn lộc của bạn nha! Chúc năm 2027 vui khỏe, phát tài và vạn điều may!" },
+    { "id": "ty_23", "role": "ban_be", "style": "trang_trong", "text": "Cảm ơn bạn đã gửi lời chúc và lì xì đầu năm. Chúc bạn cùng gia đình năm mới 2027 an khang thịnh vượng và hạnh phúc viên mãn." },
+
+    { "id": "ty_24", "role": "nguoi_yeu", "style": "am_ap", "text": "Cảm ơn anh/em đã lì xì cho mình đầu năm nhé! Chúc năm Đinh Mùi 2027 tụi mình luôn thương nhau, thật bình an, mạnh khỏe và cùng nhau đi qua thật nhiều kỷ niệm đẹp." },
+    { "id": "ty_25", "role": "nguoi_yeu", "style": "hai_huoc", "text": "Ting ting là tim rung rinh liền! Cảm ơn lộc của người yêu nha, chúc năm 2027 bạn luôn đẹp/ngầu, ví lúc nào cũng dày để chiều mình dài dài nhé!" },
+    { "id": "ty_26", "role": "nguoi_yeu", "style": "ngan_gon", "text": "Cảm ơn lì xì của anh/em! Chúc tụi mình năm 2027 thật hạnh phúc và bình an nhé." },
+
+    { "id": "ty_27", "role": "khach_den_nha", "style": "trang_trong", "text": "Cảm ơn Anh/Chị/Cô/Chú đã ghé thăm nhà và gửi lộc đầu xuân ạ! Kính chúc gia đình mình năm mới Đinh Mùi 2027 an khang thịnh vượng, sức khỏe dồi dào và vạn sự cát tường." },
+    { "id": "ty_28", "role": "khach_den_nha", "style": "am_ap", "text": "Cảm ơn mọi người đã tới chung vui đầu năm và lì xì lấy hên ạ! Chúc cả nhà năm mới 2027 tràn ngập tiếng cười, may mắn và tài lộc đầy nhà." },
+    { "id": "ty_29", "role": "khach_den_nha", "style": "ngan_gon", "text": "Cảm ơn lộc đầu xuân của quý khách ạ! Kính chúc năm mới 2027 an khang và vạn sự như ý." },
+    { "id": "ty_30", "role": "khach_den_nha", "style": "hai_huoc", "text": "Nhận lộc mở hàng đầu năm vui quá trời luôn ạ! Chúc Anh/Chị năm 2027 đi đến đâu phát tài đến đó, cười tươi cả năm nha!" }
+  ]
+}
