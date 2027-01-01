@@ -91,9 +91,20 @@ jobs:
         working-directory: lixi_qr_2027
         run: flutter pub get
 
-      - name: Generate app launcher icons
+      - name: Generate Android launcher icons
         working-directory: lixi_qr_2027
-        run: dart run flutter_launcher_icons
+        run: |
+          cat > flutter_launcher_icons_ci.yaml <<EOF
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "assets/icon/app_icon.png"
+            min_sdk_android: 21
+            adaptive_icon_background: "#C62828"
+            adaptive_icon_foreground: "assets/icon/app_icon.png"
+          EOF
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ci.yaml
+          rm -f flutter_launcher_icons_ci.yaml
 
       - name: Verify VietQR & JSON data (Node)
         run: node tools/verify_vietqr.mjs
