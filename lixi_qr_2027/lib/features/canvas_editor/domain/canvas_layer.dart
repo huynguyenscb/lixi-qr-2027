@@ -64,6 +64,7 @@ class CanvasLayer {
   final String? stickerPath;
 
   CanvasLayer copyWith({
+    String? id,
     double? x,
     double? y,
     double? scale,
@@ -85,7 +86,7 @@ class CanvasLayer {
     String? stickerPath,
   }) {
     return CanvasLayer(
-      id: id,
+      id: id ?? this.id,
       type: type,
       x: x ?? this.x,
       y: y ?? this.y,
