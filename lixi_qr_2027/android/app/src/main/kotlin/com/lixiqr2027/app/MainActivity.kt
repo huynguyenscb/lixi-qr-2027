@@ -70,9 +70,17 @@ class MainActivity : FlutterActivity() {
                     }
                     try {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addCategory(Intent.CATEGORY_BROWSABLE)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-                        startActivity(intent)
+                        try {
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                            val chooser = Intent.createChooser(intent, "Chọn trình duyệt tải APK").apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(chooser)
+                        }
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("OPEN_URL_FAILED", e.message ?: "Không mở được trình duyệt", null)

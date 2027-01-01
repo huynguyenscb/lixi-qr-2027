@@ -224,10 +224,24 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                         ),
                         if (_lastResult != null && _lastResult!.hasUpdate)
                           OutlinedButton.icon(
-                            onPressed: () {
-                              ref
+                            onPressed: () async {
+                              final ok = await ref
                                   .read(appUpdateServiceProvider)
                                   .openDownloadUrl(_lastResult!.downloadUrl);
+                              if (!context.mounted) return;
+                              if (!ok) {
+                                await Clipboard.setData(
+                                  ClipboardData(text: _lastResult!.downloadUrl),
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Không tự mở được trình duyệt — đã sao chép link tải APK!',
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             icon: const Icon(Icons.download_outlined),
                             label: Text('Tải v${_lastResult!.latestVersion}'),

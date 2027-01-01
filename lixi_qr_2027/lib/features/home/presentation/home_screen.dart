@@ -90,9 +90,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: const Text('Để sau'),
           ),
           FilledButton.icon(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(ctx).pop();
-              service.openDownloadUrl(result.downloadUrl);
+              final ok = await service.openDownloadUrl(result.downloadUrl);
+              if (!mounted) return;
+              if (!ok) {
+                await Clipboard.setData(ClipboardData(text: result.downloadUrl));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Không tự mở được trình duyệt — đã sao chép link tải APK! Hãy dán vào Chrome để tải.',
+                    ),
+                  ),
+                );
+              }
             },
             icon: const Icon(Icons.download_outlined, size: 18),
             label: Text('Tải v${result.latestVersion}'),
