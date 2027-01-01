@@ -1,0 +1,117 @@
+workflows:
+  lixi-qr-ios-unsigned:
+    name: Lì Xì QR 2027 — iOS IPA (Unsigned)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Scaffold Flutter iOS project preserving custom files
+        working_directory: lixi_qr_2027
+        script: |
+          mkdir -p /tmp/custom_backup
+          cp lib/main.dart /tmp/custom_backup/main.dart
+          cp ios/Runner/Info.plist /tmp/custom_backup/Info.plist
+
+          flutter create --org com.lixiqr2027 --project-name lixi_qr_2027 --platforms=ios .
+
+          cp /tmp/custom_backup/main.dart lib/main.dart
+          cp /tmp/custom_backup/Info.plist ios/Runner/Info.plist
+          rm -f test/widget_test.dart
+      - name: Install dependencies
+        working_directory: lixi_qr_2027
+        script: flutter pub get
+      - name: Generate iOS launcher icons
+        working_directory: lixi_qr_2027
+        script: |
+          cat > flutter_launcher_icons_ci.yaml <<EOF
+          flutter_launcher_icons:
+            android: false
+            ios: true
+            image_path: "assets/icon/app_icon.png"
+            remove_alpha_ios: true
+          EOF
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ci.yaml
+          rm -f flutter_launcher_icons_ci.yaml
+      - name: Build unsigned Release iOS app
+        working_directory: lixi_qr_2027
+        script: |
+          if [ -n "$AI_PROXY_URL" ]; then
+            flutter build ios --release --no-codesign --dart-define=AI_PROXY_URL="$AI_PROXY_URL"
+          else
+            flutter build ios --release --no-codesign
+          fi
+      - name: Package Payload into unsigned IPA
+        working_directory: lixi_qr_2027
+        script: |
+          FULL_VER=$(grep '^version:' pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          VER="${FULL_VER%%+*}"
+          rm -rf build-ipa
+          mkdir -p build-ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build-ipa/Payload/
+          cd build-ipa
+          zip -qry "LiXiQR2027-v${VER}-ios-unsigned.ipa" Payload
+          ls -lh *.ipa
+    artifacts:
+      - lixi_qr_2027/build-ipa/*.ipa
+
+  lixi-qr-android-apk:
+    name: Lì Xì QR 2027 — Android APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      java: 21
+    scripts:
+      - name: Scaffold Flutter Android project preserving custom files
+        working_directory: lixi_qr_2027
+        script: |
+          mkdir -p /tmp/custom_backup
+          cp lib/main.dart /tmp/custom_backup/main.dart
+          cp android/app/src/main/AndroidManifest.xml /tmp/custom_backup/AndroidManifest.xml
+          cp android/app/src/main/kotlin/com/lixiqr2027/app/MainActivity.kt /tmp/custom_backup/MainActivity.kt
+
+          flutter create --org com.lixiqr2027 --project-name lixi_qr_2027 --platforms=android .
+
+          cp /tmp/custom_backup/main.dart lib/main.dart
+          cp /tmp/custom_backup/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/kotlin/com/lixiqr2027/app
+          cp /tmp/custom_backup/MainActivity.kt android/app/src/main/kotlin/com/lixiqr2027/app/MainActivity.kt
+          rm -f test/widget_test.dart
+      - name: Install dependencies
+        working_directory: lixi_qr_2027
+        script: flutter pub get
+      - name: Generate Android launcher icons
+        working_directory: lixi_qr_2027
+        script: |
+          cat > flutter_launcher_icons_ci.yaml <<EOF
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "assets/icon/app_icon.png"
+            min_sdk_android: 21
+            adaptive_icon_background: "#C62828"
+            adaptive_icon_foreground: "assets/icon/app_icon.png"
+          EOF
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ci.yaml
+          rm -f flutter_launcher_icons_ci.yaml
+      - name: Run Flutter unit tests
+        working_directory: lixi_qr_2027
+        script: flutter test
+      - name: Build Android Release APK
+        working_directory: lixi_qr_2027
+        script: |
+          FULL_VER=$(grep '^version:' pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          VER="${FULL_VER%%+*}"
+          if [ -n "$AI_PROXY_URL" ]; then
+            flutter build apk --release --dart-define=AI_PROXY_URL="$AI_PROXY_URL"
+          else
+            flutter build apk --release
+          fi
+          mkdir -p build-apk
+          cp build/app/outputs/flutter-apk/app-release.apk "build-apk/LiXiQR2027-v${VER}-android.apk"
+          ls -lh build-apk/
+    artifacts:
+      - lixi_qr_2027/build-apk/*.apk
