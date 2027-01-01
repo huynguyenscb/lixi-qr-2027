@@ -2,8 +2,8 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Lì Xì QR 2027';
-  static const String appVersion = '1.2.2';
-  static const String appBuildNumber = '6';
+  static const String appVersion = '1.2.3';
+  static const String appBuildNumber = '7';
   static const String authorName = 'Huy Nguyễn';
   static const String createdDateLabel = 'Tháng 01/2027';
   static const String githubRepo = 'huynguyenscb/lixi-qr-2027';

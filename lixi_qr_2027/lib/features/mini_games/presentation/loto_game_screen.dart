@@ -136,11 +136,37 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
   void initState() {
     super.initState();
     _allTickets = _themes.map(_generateTicket).toList();
+    _configureMixedAudio();
     final room = ref.read(activeGameRoomProvider);
     if (room != null && room.lotoNumbers.isNotEmpty) {
       _drawn = List<int>.from(room.lotoNumbers);
     }
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => _syncRoom());
+  }
+
+  /// Cho phép phát ĐỒNG THỜI cả giọng nữ + tiếng vỗ tay + huýt sáo mà không bị Android ngắt audio focus.
+  Future<void> _configureMixedAudio() async {
+    final mixContext = AudioContext(
+      android: const AudioContextAndroid(
+        isSpeakerphoneOn: false,
+        stayAwake: false,
+        contentType: AndroidContentType.sonification,
+        usageType: AndroidUsageType.game,
+        audioFocus: AndroidAudioFocus.none,
+      ),
+      iOS: AudioContextIOS(
+        category: AVAudioSessionCategory.playback,
+        options: {AVAudioSessionOptions.mixWithOthers},
+      ),
+    );
+    try {
+      await _voicePlayer.setAudioContext(mixContext);
+      await _sfxPlayer.setAudioContext(mixContext);
+      await _whistlePlayer.setAudioContext(mixContext);
+      await _voicePlayer.setReleaseMode(ReleaseMode.stop);
+      await _sfxPlayer.setReleaseMode(ReleaseMode.stop);
+      await _whistlePlayer.setReleaseMode(ReleaseMode.stop);
+    } catch (_) {}
   }
 
   /// Phát file MP3 giọng nữ tự nhiên (vi-VN-HoaiMyNeural) đóng gói offline trong app.
@@ -167,20 +193,25 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
     });
   }
 
+  void _stopCelebrationAudio() {
+    _fadeTimer?.cancel();
+    _sfxPlayer.stop();
+    _whistlePlayer.stop();
+  }
+
   Future<void> _speakKinh() async {
     _fadeTimer?.cancel();
     try {
       if (_bgmEnabled) {
-        await _sfxPlayer.stop();
-        await _sfxPlayer.setVolume(0.85);
-        await _sfxPlayer.play(AssetSource('audio/loto/kinh_celebration.mp3'));
-        await _whistlePlayer.stop();
-        await _whistlePlayer.setVolume(0.65);
-        await _whistlePlayer.play(AssetSource('audio/loto/kinh_whistle.wav'));
+        await _sfxPlayer.setVolume(0.9);
+        unawaited(_sfxPlayer.play(AssetSource('audio/loto/kinh_celebration.mp3')));
+        await _whistlePlayer.setVolume(0.75);
+        unawaited(_whistlePlayer.play(AssetSource('audio/loto/kinh_whistle.wav')));
       }
       if (_voiceEnabled) {
         await _voicePlayer.stop();
-        await _voicePlayer.play(AssetSource('audio/loto/kinh.mp3'));
+        await _voicePlayer.setVolume(1.0);
+        unawaited(_voicePlayer.play(AssetSource('audio/loto/kinh.mp3')));
       }
       // Khi AI nói xong câu chúc mừng (~4.5s), tiếng vỗ tay tự mờ dần trong ~1.3s rồi dừng
       if (_bgmEnabled) {
@@ -374,9 +405,16 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Stack(
+      barrierColor: Colors.black.withValues(alpha: 0.62),
+      builder: (ctx) => Stack(
+        alignment: Alignment.center,
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: _FireworksConfettiOverlay()),
+          ),
+          Dialog(
+            backgroundColor: Colors.transparent,
+            child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
@@ -458,7 +496,7 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
                             side: BorderSide.none,
                           ),
                           onPressed: () {
-                            _sfxPlayer.stop();
+                            _stopCelebrationAudio();
                             Navigator.of(ctx).pop();
                             _resetGame();
                           },
@@ -473,7 +511,7 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
                             foregroundColor: Colors.white,
                           ),
                           onPressed: () {
-                            _sfxPlayer.stop();
+                            _stopCelebrationAudio();
                             Navigator.of(ctx).pop();
                           },
                           child: const Text('Dò lại số'),
@@ -519,6 +557,8 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }
@@ -1057,4 +1097,177 @@ class _LotoGameScreenState extends ConsumerState<LotoGameScreen>
       ),
     );
   }
+}
+
+class _FireworksConfettiOverlay extends StatefulWidget {
+  const _FireworksConfettiOverlay();
+
+  @override
+  State<_FireworksConfettiOverlay> createState() =>
+      _FireworksConfettiOverlayState();
+}
+
+class _FireworksConfettiOverlayState extends State<_FireworksConfettiOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final List<_Particle> _confetti;
+  late final List<_BurstCenter> _bursts;
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = Random(2027);
+    const palette = [
+      Color(0xFFF8C846),
+      Color(0xFFFF5252),
+      Color(0xFF69F0AE),
+      Color(0xFFFF80AB),
+      Color(0xFF40C4FF),
+      Color(0xFFFFFFFF),
+    ];
+    _confetti = List.generate(70, (_) {
+      return _Particle(
+        x: rng.nextDouble(),
+        y: -rng.nextDouble() * 0.4,
+        vx: (rng.nextDouble() - 0.5) * 0.25,
+        vy: 0.42 + rng.nextDouble() * 0.45,
+        size: 4 + rng.nextDouble() * 6,
+        color: palette[rng.nextInt(palette.length)],
+        spin: (rng.nextDouble() - 0.5) * 8,
+      );
+    });
+    _bursts = const [
+      _BurstCenter(x: 0.22, y: 0.22, delay: 0.0, color: Color(0xFFF8C846)),
+      _BurstCenter(x: 0.78, y: 0.20, delay: 0.22, color: Color(0xFFFF5252)),
+      _BurstCenter(x: 0.50, y: 0.14, delay: 0.42, color: Color(0xFF69F0AE)),
+      _BurstCenter(x: 0.18, y: 0.72, delay: 0.55, color: Color(0xFFFF80AB)),
+      _BurstCenter(x: 0.82, y: 0.70, delay: 0.70, color: Color(0xFF40C4FF)),
+    ];
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) => CustomPaint(
+        painter: _FireworksConfettiPainter(
+          progress: _ctrl.value,
+          confetti: _confetti,
+          bursts: _bursts,
+        ),
+      ),
+    );
+  }
+}
+
+class _Particle {
+  const _Particle({
+    required this.x,
+    required this.y,
+    required this.vx,
+    required this.vy,
+    required this.size,
+    required this.color,
+    required this.spin,
+  });
+
+  final double x;
+  final double y;
+  final double vx;
+  final double vy;
+  final double size;
+  final Color color;
+  final double spin;
+}
+
+class _BurstCenter {
+  const _BurstCenter({
+    required this.x,
+    required this.y,
+    required this.delay,
+    required this.color,
+  });
+
+  final double x;
+  final double y;
+  final double delay;
+  final Color color;
+}
+
+class _FireworksConfettiPainter extends CustomPainter {
+  _FireworksConfettiPainter({
+    required this.progress,
+    required this.confetti,
+    required this.bursts,
+  });
+
+  final double progress;
+  final List<_Particle> confetti;
+  final List<_BurstCenter> bursts;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1. Pháo hoa nở rực rỡ nhiều màu
+    for (final b in bursts) {
+      final local = (progress - b.delay) % 1.0;
+      if (local < 0 || local > 0.52) continue;
+      final u = local / 0.52;
+      final radius = u * 96;
+      final alpha = (1 - u).clamp(0.0, 1.0);
+      final cx = b.x * size.width;
+      final cy = b.y * size.height;
+      final paint = Paint()
+        ..color = b.color.withValues(alpha: alpha)
+        ..strokeWidth = 3.2 * (1 - u * 0.5)
+        ..strokeCap = StrokeCap.round;
+
+      const rays = 14;
+      for (var i = 0; i < rays; i++) {
+        final angle = (i / rays) * pi * 2;
+        final inner = radius * 0.38;
+        canvas.drawLine(
+          Offset(cx + cos(angle) * inner, cy + sin(angle) * inner),
+          Offset(cx + cos(angle) * radius, cy + sin(angle) * radius),
+          paint,
+        );
+      }
+      canvas.drawCircle(
+        Offset(cx, cy),
+        4 * (1 - u) + 1,
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+    }
+
+    // 2. Pháo giấy rơi nhẹ nhàng
+    for (final p in confetti) {
+      final px = ((p.x + p.vx * progress) % 1.0) * size.width;
+      final py = ((p.y + p.vy * progress * 1.45) % 1.2) * size.height;
+      final paint = Paint()..color = p.color.withValues(alpha: 0.9);
+      canvas.save();
+      canvas.translate(px, py);
+      canvas.rotate(progress * p.spin);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.55),
+          const Radius.circular(1.5),
+        ),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FireworksConfettiPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
