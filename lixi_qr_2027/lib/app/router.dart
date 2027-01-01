@@ -8,6 +8,9 @@ import 'package:lixi_qr_2027/features/home/presentation/home_screen.dart';
 import 'package:lixi_qr_2027/features/kiosk/presentation/kiosk_screen.dart';
 import 'package:lixi_qr_2027/features/ledger/presentation/ledger_screen.dart';
 import 'package:lixi_qr_2027/features/lucky_draw/presentation/lucky_draw_screen.dart';
+import 'package:lixi_qr_2027/features/mini_games/presentation/baucua_game_screen.dart';
+import 'package:lixi_qr_2027/features/mini_games/presentation/loto_game_screen.dart';
+import 'package:lixi_qr_2027/features/mini_games/presentation/mini_games_hub_screen.dart';
 import 'package:lixi_qr_2027/features/qr_setup/presentation/qr_setup_screen.dart';
 import 'package:lixi_qr_2027/features/wishes/presentation/wishes_screen.dart';
 
@@ -53,6 +56,18 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/about',
       builder: (_, __) => const AboutScreen(),
+    ),
+    GoRoute(
+      path: '/games',
+      builder: (_, __) => const MiniGamesHubScreen(),
+    ),
+    GoRoute(
+      path: '/games/loto',
+      builder: (_, __) => const LotoGameScreen(),
+    ),
+    GoRoute(
+      path: '/games/baucua',
+      builder: (_, __) => const BauCuaGameScreen(),
     ),
   ],
 );

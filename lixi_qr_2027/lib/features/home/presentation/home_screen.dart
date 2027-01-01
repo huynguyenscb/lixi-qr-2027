@@ -290,6 +290,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Color(0xFFFFF0D4),
+                  child: Icon(
+                    Icons.sports_esports_outlined,
+                    color: Color(0xFFB71C1C),
+                  ),
+                ),
+                title: const Text(
+                  'Trò chơi Tết 2027 (Vui tính điểm)',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+                subtitle: const Text(
+                  'Lô Tô 1–90 & Bầu Cua • Chơi 1 máy hoặc phòng Online 6 ký tự',
+                  style: TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/games'),
+              ),
+            ),
             const SizedBox(height: 22),
 
             const Text(

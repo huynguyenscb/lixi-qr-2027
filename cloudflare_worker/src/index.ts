@@ -36,6 +36,50 @@ const STYLE_LABELS: Record<string, string> = {
 // Simple in-memory rate limiter per worker isolate (use Cloudflare Rate Limiting rule in production).
 const rateMap = new Map<string, { count: number; resetAt: number }>();
 
+// Lightweight in-memory mini-game rooms (auto-expire after 4 hours, ZERO real-money data).
+// For multi-region persistent rooms in production, back this with Cloudflare Durable Objects or KV.
+interface RoomPlayer {
+  id: string;
+  name: string;
+  score: number;
+}
+
+interface GameRoom {
+  code: string;
+  game: 'loto' | 'baucua';
+  hostName: string;
+  createdAt: number;
+  updatedAt: number;
+  players: RoomPlayer[];
+  lotoNumbers: number[];
+  bauCuaDice: string[];
+  lastEvent: string;
+}
+
+const rooms = new Map<string, GameRoom>();
+const ROOM_TTL_MS = 4 * 60 * 60 * 1000;
+const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function pruneExpiredRooms(): void {
+  const now = Date.now();
+  for (const [code, room] of rooms.entries()) {
+    if (now - room.updatedAt > ROOM_TTL_MS) {
+      rooms.delete(code);
+    }
+  }
+}
+
+function generateRoomCode(): string {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return String(Date.now()).slice(-6);
+}
+
 function checkRateLimit(ip: string, limit = 20, windowMs = 60_000): boolean {
   const now = Date.now();
   const entry = rateMap.get(ip);
@@ -76,6 +120,122 @@ export default {
         status: 200,
         headers,
       });
+    }
+
+    // --- Mini-Game Room Sync API (chỉ giải trí tính điểm vui, KHÔNG dùng tiền thật) ---
+    if (url.pathname.startsWith('/api/rooms')) {
+      pruneExpiredRooms();
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (!checkRateLimit(ip, 60, 60_000)) {
+        return new Response(
+          JSON.stringify({ error: 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít giây.' }),
+          { status: 429, headers }
+        );
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/rooms') {
+        try {
+          const body = (await request.json()) as { game?: string; hostName?: string };
+          const game = body.game === 'loto' ? 'loto' : 'baucua';
+          const hostName = sanitizeText(body.hostName, 24) || 'Chủ phòng';
+          const code = generateRoomCode();
+          const now = Date.now();
+          const room: GameRoom = {
+            code,
+            game,
+            hostName,
+            createdAt: now,
+            updatedAt: now,
+            players: [{ id: crypto.randomUUID(), name: hostName, score: 0 }],
+            lotoNumbers: [],
+            bauCuaDice: [],
+            lastEvent: `${hostName} đã tạo phòng ${code}`,
+          };
+          rooms.set(code, room);
+          return new Response(JSON.stringify({ room }), { status: 201, headers });
+        } catch {
+          return new Response(JSON.stringify({ error: 'Payload không hợp lệ.' }), { status: 400, headers });
+        }
+      }
+
+      const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})(?:\/(join|state))?$/i);
+      if (match) {
+        const code = match[1].toUpperCase();
+        const action = match[2];
+        const room = rooms.get(code);
+        if (!room) {
+          return new Response(JSON.stringify({ error: `Không tìm thấy phòng ${code} hoặc phòng đã hết hạn.` }), {
+            status: 404,
+            headers,
+          });
+        }
+
+        if (request.method === 'GET' && !action) {
+          return new Response(JSON.stringify({ room }), { status: 200, headers });
+        }
+
+        if (request.method === 'POST' && action === 'join') {
+          try {
+            const body = (await request.json()) as { name?: string };
+            const name = sanitizeText(body.name, 24) || 'Người chơi';
+            if (room.players.length >= 12) {
+              return new Response(JSON.stringify({ error: 'Phòng đã đầy (tối đa 12 người).' }), {
+                status: 400,
+                headers,
+              });
+            }
+            const existing = room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+            if (!existing) {
+              room.players.push({ id: crypto.randomUUID(), name, score: 0 });
+              room.lastEvent = `${name} vừa vào phòng!`;
+            }
+            room.updatedAt = Date.now();
+            return new Response(JSON.stringify({ room }), { status: 200, headers });
+          } catch {
+            return new Response(JSON.stringify({ error: 'Payload không hợp lệ.' }), { status: 400, headers });
+          }
+        }
+
+        if (request.method === 'POST' && action === 'state') {
+          try {
+            const body = (await request.json()) as {
+              lotoNumbers?: unknown;
+              bauCuaDice?: unknown;
+              players?: unknown;
+              lastEvent?: unknown;
+            };
+            if (Array.isArray(body.lotoNumbers)) {
+              room.lotoNumbers = body.lotoNumbers
+                .map((n) => Number(n))
+                .filter((n) => Number.isInteger(n) && n >= 1 && n <= 90)
+                .slice(-90);
+            }
+            if (Array.isArray(body.bauCuaDice)) {
+              room.bauCuaDice = body.bauCuaDice.map((d) => sanitizeText(d, 16)).slice(0, 3);
+            }
+            if (Array.isArray(body.players)) {
+              room.players = body.players
+                .slice(0, 12)
+                .map((p) => {
+                  const obj = p as Partial<RoomPlayer>;
+                  return {
+                    id: sanitizeText(obj.id, 40) || crypto.randomUUID(),
+                    name: sanitizeText(obj.name, 24) || 'Người chơi',
+                    score: Math.max(0, Math.min(9999, Number(obj.score) || 0)),
+                  };
+                });
+            }
+            const eventText = sanitizeText(body.lastEvent, 80);
+            if (eventText) room.lastEvent = eventText;
+            room.updatedAt = Date.now();
+            return new Response(JSON.stringify({ room }), { status: 200, headers });
+          } catch {
+            return new Response(JSON.stringify({ error: 'Payload không hợp lệ.' }), { status: 400, headers });
+          }
+        }
+      }
+
+      return new Response(JSON.stringify({ error: 'Not Found' }), { status: 404, headers });
     }
 
     if (request.method !== 'POST' || url.pathname !== '/api/wish') {

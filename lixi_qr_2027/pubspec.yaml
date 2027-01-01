@@ -1,7 +1,7 @@
 name: lixi_qr_2027
 description: Ứng dụng tạo thiệp chúc Tết Đinh Mùi 2027 tích hợp mã VietQR kèm lời chúc, Canvas kiểu Canva mini, tự đặt hình nền Android và gợi ý câu chúc hybrid Online/Offline.
 publish_to: "none"
-version: 1.1.2+4
+version: 1.2.1+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -24,6 +24,7 @@ dependencies:
   uuid: ^4.5.1
   intl: ^0.19.0
   google_fonts: ^6.2.1
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -48,3 +49,5 @@ flutter:
     - assets/data/fortunes_2027.json
     - assets/stickers/
     - assets/icon/
+    - assets/baucua/
+    - assets/audio/loto/
