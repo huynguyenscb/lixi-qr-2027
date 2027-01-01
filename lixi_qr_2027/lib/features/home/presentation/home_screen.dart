@@ -1,28 +1,119 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
+import 'package:lixi_qr_2027/core/services/app_update_service.dart';
 import 'package:lixi_qr_2027/core/services/storage_service.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/application/canvas_controller.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/domain/tet_template.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/widgets/template_background.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _checkingUpdate = false;
+
+  Future<void> _checkAndroidUpdate() async {
+    if (!Platform.isAndroid || _checkingUpdate) return;
+    HapticFeedback.selectionClick();
+    setState(() => _checkingUpdate = true);
+
+    final service = ref.read(appUpdateServiceProvider);
+    final result = await service.checkLatestRelease();
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+
+    if (result.isError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.errorMessage!)),
+      );
+      return;
+    }
+
+    if (!result.hasUpdate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Bạn đang dùng phiên bản mới nhất (v${result.currentVersion}).',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Có phiên bản mới v${result.latestVersion}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Phiên bản hiện tại: v${result.currentVersion}\n'
+                'Bản mới nhất: v${result.latestVersion}'
+                '${result.assetName != null ? '\nTệp: ${result.assetName}' : ''}',
+                style: const TextStyle(fontSize: 13.5, height: 1.45),
+              ),
+              if (result.releaseNotes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Text(
+                  'Nội dung cập nhật:',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  result.releaseNotes,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Colors.black54,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Để sau'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              service.openDownloadUrl(result.downloadUrl);
+            },
+            icon: const Icon(Icons.download_outlined, size: 18),
+            label: Text('Tải v${result.latestVersion}'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final projectsAsync = ref.watch(savedProjectsProvider);
     final region = ref.watch(tetRegionProvider).valueOrNull ?? 'south';
     final isNorth = region == 'north';
     final daysLeft = AppConstants.tet2027Date.difference(DateTime.now()).inDays;
+    final isAndroid = Platform.isAndroid;
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           children: [
             // Hero Banner Tết Đinh Mùi 2027
             Container(
@@ -298,6 +389,74 @@ class HomeScreen extends ConsumerWidget {
               },
             ),
           ],
+        ),
+      ),
+      // Thanh chân trang cố định góc dưới cùng: Tác giả & Cập nhật (chỉ Android)
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFF8EE),
+            border: Border(top: BorderSide(color: Color(0xFFEBD9C3))),
+          ),
+          child: Row(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => context.push('/about'),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.copyright_outlined,
+                        size: 16,
+                        color: Color(0xFF8E0E17),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        '${AppConstants.authorName} • v${AppConstants.appVersion}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF5D261F),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (isAndroid)
+                TextButton.icon(
+                  onPressed: _checkingUpdate ? null : _checkAndroidUpdate,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFB71C1C),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: _checkingUpdate
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.system_update_outlined, size: 17),
+                  label: Text(
+                    _checkingUpdate ? 'Đang kiểm tra...' : 'Cập nhật mới',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

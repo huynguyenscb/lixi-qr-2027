@@ -1,8 +1,10 @@
 package com.lixiqr2027.app
 
 import android.app.WallpaperManager
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.util.DisplayMetrics
 import io.flutter.embedding.android.FlutterActivity
@@ -59,6 +61,21 @@ class MainActivity : FlutterActivity() {
                                 result.error("SET_WALLPAPER_FAILED", e.message ?: "Lỗi không xác định", null)
                             }
                         }
+                    }
+                } else if (call.method == "openUrl") {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrBlank()) {
+                        result.error("INVALID_URL", "Liên kết không hợp lệ.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("OPEN_URL_FAILED", e.message ?: "Không mở được trình duyệt", null)
                     }
                 } else {
                     result.notImplemented()

@@ -2,6 +2,15 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Lì Xì QR 2027';
+  static const String appVersion = '1.1.2';
+  static const String appBuildNumber = '4';
+  static const String authorName = 'Huy Nguyễn';
+  static const String createdDateLabel = 'Tháng 01/2027';
+  static const String githubRepo = 'huynguyenscb/lixi-qr-2027';
+  static const String githubLatestReleaseApi =
+      'https://api.github.com/repos/huynguyenscb/lixi-qr-2027/releases/latest';
+  static const String githubReleasesUrl =
+      'https://github.com/huynguyenscb/lixi-qr-2027/releases';
   static const String subtitle = 'Thiệp Tết Đinh Mùi • VietQR';
   static const String wallpaperChannel = 'com.lixiqr2027/wallpaper';
 

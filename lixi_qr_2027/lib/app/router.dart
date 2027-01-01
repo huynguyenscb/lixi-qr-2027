@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:go_router/go_router.dart';
+import 'package:lixi_qr_2027/features/about/presentation/about_screen.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/canvas_editor_screen.dart';
 import 'package:lixi_qr_2027/features/export_wallpaper/presentation/export_wallpaper_screen.dart';
 import 'package:lixi_qr_2027/features/home/presentation/home_screen.dart';
@@ -48,6 +49,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/ledger',
       builder: (_, __) => const LedgerScreen(),
+    ),
+    GoRoute(
+      path: '/about',
+      builder: (_, __) => const AboutScreen(),
     ),
   ],
 );
