@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -422,6 +423,15 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
     final notifier = ref.read(canvasEditorProvider.notifier);
     final template = TetTemplate.byId(state.templateId);
     final selected = state.selectedLayer;
+    CanvasLayer? qrLayer;
+    for (final l in state.layers) {
+      if (l.type == CanvasLayerType.qrCard) {
+        qrLayer = l;
+        break;
+      }
+    }
+    final isQrTooSmall = qrLayer != null &&
+        (qrLayer.width * qrLayer.scale) < AppConstants.minSafeQrSize;
 
     return Scaffold(
       backgroundColor: const Color(0xFF1F1614),
@@ -430,6 +440,14 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
         foregroundColor: Colors.white,
         title: const Text('Thiết kế thiệp', style: TextStyle(color: Colors.white, fontSize: 17)),
         actions: [
+          IconButton(
+            tooltip: 'Phối đẹp 1 chạm',
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              notifier.magicShuffle();
+            },
+            icon: const Icon(Icons.auto_fix_high, color: Color(0xFFF8C846)),
+          ),
           IconButton(
             tooltip: 'Hoàn tác',
             onPressed: state.canUndo ? notifier.undo : null,
@@ -464,6 +482,24 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
       ),
       body: Column(
         children: [
+          if (isQrTooSmall && !_isExporting)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFFB71C1C),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: const Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Color(0xFFFFE082), size: 17),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Mã QR đang hơi nhỏ — hãy phóng to thêm để app ngân hàng quét nhạy hơn.',
+                      style: TextStyle(color: Colors.white, fontSize: 11.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: GestureDetector(
               onTap: () => notifier.selectLayer(null),
@@ -507,6 +543,7 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
                                     final snapped = (nextX - centerX).abs() < 6;
                                     if (snapped) nextX = centerX;
                                     if (snapped != _snapCenterX) {
+                                      if (snapped) HapticFeedback.selectionClick();
                                       setState(() => _snapCenterX = snapped);
                                     }
                                     final nextScale = (layer.scale * scaleFactor).clamp(0.4, 2.8);
@@ -573,6 +610,12 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
                       label: 'Xuống dưới',
                       onTap: () => notifier.sendBackward(selected.id),
                     ),
+                    if (selected.type != CanvasLayerType.qrCard)
+                      _MiniChip(
+                        icon: Icons.copy_outlined,
+                        label: 'Nhân đôi',
+                        onTap: () => notifier.duplicateLayer(selected.id),
+                      ),
                     _MiniChip(
                       icon: selected.locked ? Icons.lock_open : Icons.lock_outline,
                       label: selected.locked ? 'Mở khóa' : 'Khóa',

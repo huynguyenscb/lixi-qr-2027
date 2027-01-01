@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
 import 'package:lixi_qr_2027/core/services/connectivity_service.dart';
+import 'package:lixi_qr_2027/core/services/storage_service.dart';
+import 'package:lixi_qr_2027/core/utils/vietnam_text_normalizer.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/application/canvas_controller.dart';
 import 'package:lixi_qr_2027/features/wishes/data/ai_wish_service.dart';
 import 'package:lixi_qr_2027/features/wishes/data/wish_repository.dart';
@@ -133,8 +135,14 @@ class _WishesScreenState extends ConsumerState<WishesScreen> {
   @override
   Widget build(BuildContext context) {
     final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? false;
+    final favorites = ref.watch(favoriteWishesProvider).valueOrNull ?? const [];
+    final isFavorite = favorites.contains(_currentSuggestion.trim());
     final aiConfigured = ref.read(aiWishServiceProvider).isConfigured;
     final canUseAi = isOnline && aiConfigured;
+    final qrMemoPreview = VietnamTextNormalizer.toQrMemo(
+      _currentSuggestion.replaceAll('\n', ' '),
+      maxLength: AppConstants.maxQrMemoLength,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -260,6 +268,24 @@ class _WishesScreenState extends ConsumerState<WishesScreen> {
                           ),
                         ),
                       ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: isFavorite ? 'Bỏ yêu thích' : 'Lưu yêu thích offline',
+                        icon: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite ? const Color(0xFFC62828) : Colors.black38,
+                          size: 21,
+                        ),
+                        onPressed: _currentSuggestion.trim().isEmpty
+                            ? null
+                            : () async {
+                                HapticFeedback.selectionClick();
+                                await ref
+                                    .read(storageServiceProvider)
+                                    .toggleFavoriteWish(_currentSuggestion);
+                                ref.invalidate(favoriteWishesProvider);
+                              },
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -271,6 +297,25 @@ class _WishesScreenState extends ConsumerState<WishesScreen> {
                             : _currentSuggestion),
                     style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w500),
                   ),
+                  if (_tabIndex == 1 && qrMemoPreview.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3E0),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Xem trước nội dung VietQR (${qrMemoPreview.length}/${AppConstants.maxQrMemoLength}): $qrMemoPreview',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF8E0E17),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
@@ -314,6 +359,41 @@ class _WishesScreenState extends ConsumerState<WishesScreen> {
             icon: const Icon(Icons.refresh),
             label: const Text('Đổi câu khác từ kho Offline'),
           ),
+          if (favorites.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              'Câu chúc đã yêu thích (${favorites.length})',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 8),
+            ...favorites.map(
+              (fav) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  child: ListTile(
+                    title: Text(
+                      fav,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5),
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Xóa khỏi yêu thích',
+                      icon: const Icon(Icons.favorite, color: Color(0xFFC62828), size: 20),
+                      onPressed: () async {
+                        await ref.read(storageServiceProvider).toggleFavoriteWish(fav);
+                        ref.invalidate(favoriteWishesProvider);
+                      },
+                    ),
+                    onTap: () => setState(() {
+                      _currentSuggestion = fav;
+                      _sourceLabel = 'Đã lưu yêu thích';
+                    }),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

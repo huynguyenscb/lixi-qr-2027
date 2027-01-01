@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
 import 'package:lixi_qr_2027/core/models/card_project.dart';
@@ -291,6 +293,60 @@ class CanvasEditorController extends StateNotifier<CanvasEditorState> {
   void toggleLock(String id) {
     final target = state.layers.firstWhere((l) => l.id == id);
     updateLayer(target.copyWith(locked: !target.locked), recordHistory: true);
+  }
+
+  void duplicateLayer(String id) {
+    final target = state.layers.firstWhere((l) => l.id == id);
+    if (target.type == CanvasLayerType.qrCard) return;
+    final copy = target.copyWith(
+      id: _uuid.v4(),
+      x: (target.x + 18).clamp(24, AppConstants.canvasWidth - 24),
+      y: (target.y + 18).clamp(24, AppConstants.canvasHeight - 24),
+      locked: false,
+    );
+    _pushHistory([...state.layers, copy], selectId: copy.id);
+  }
+
+  /// Phối ngẫu nhiên mẫu nền, kiểu khung QR và màu chữ hài hòa trong 1 chạm.
+  void magicShuffle() {
+    final rng = Random();
+    final candidates = TetTemplate.builtIns
+        .where((t) => t.id != state.templateId)
+        .toList();
+    final nextTemplate = candidates.isNotEmpty
+        ? candidates[rng.nextInt(candidates.length)]
+        : TetTemplate.builtIns.first;
+    final qrStyles = QrCardStyle.values;
+    final nextQrStyle = qrStyles[rng.nextInt(qrStyles.length)];
+    final stickerPool = AppConstants.stickers.map((s) => s.path).toList();
+    final fontStyles = CardFontStyle.values;
+
+    final nextLayers = state.layers.map((layer) {
+      if (layer.type == CanvasLayerType.text) {
+        return layer.copyWith(
+          colorValue: nextTemplate.textColor.toARGB32(),
+          fontStyle: fontStyles[rng.nextInt(fontStyles.length)],
+        );
+      }
+      if (layer.type == CanvasLayerType.qrCard) {
+        return layer.copyWith(qrCardStyle: nextQrStyle);
+      }
+      if (layer.type == CanvasLayerType.sticker && stickerPool.isNotEmpty) {
+        return layer.copyWith(
+          stickerPath: stickerPool[rng.nextInt(stickerPool.length)],
+        );
+      }
+      return layer;
+    }).toList(growable: false);
+
+    final history = [...state.undoStack, List<CanvasLayer>.from(state.layers)];
+    if (history.length > _maxHistory) history.removeAt(0);
+    state = state.copyWith(
+      templateId: nextTemplate.id,
+      layers: nextLayers,
+      undoStack: history,
+      redoStack: const [],
+    );
   }
 
   void deleteLayer(String id) {

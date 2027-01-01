@@ -1,11 +1,23 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lixi_qr_2027/core/services/wallpaper_service.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/widgets/lock_screen_safe_zone_overlay.dart';
 import 'package:share_plus/share_plus.dart';
+
+enum ExportAspectPreset {
+  wallpaper('Màn hình khóa', 360 / 780),
+  story('Story 9:16', 9 / 16),
+  portrait('FB 4:5', 4 / 5),
+  square('Vuông 1:1', 1.0);
+
+  const ExportAspectPreset(this.label, this.ratio);
+  final String label;
+  final double ratio;
+}
 
 class ExportWallpaperScreen extends StatefulWidget {
   const ExportWallpaperScreen({super.key, required this.imageBytes});
@@ -20,11 +32,60 @@ class _ExportWallpaperScreenState extends State<ExportWallpaperScreen> {
   final _wallpaperService = WallpaperService();
   bool _busy = false;
   bool _showMockClock = true;
+  ExportAspectPreset _aspect = ExportAspectPreset.wallpaper;
+
+  Future<Uint8List> _renderSelectedAspect() async {
+    if (_aspect == ExportAspectPreset.wallpaper) return widget.imageBytes;
+    final codec = await ui.instantiateImageCodec(widget.imageBytes);
+    final frame = await codec.getNextFrame();
+    final src = frame.image;
+
+    const double outWidth = 1080;
+    final double outHeight = (outWidth / _aspect.ratio).roundToDouble();
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final paint = ui.Paint()..isAntiAlias = true;
+
+    // Nền đỏ sẫm hài hòa khi xuất sang khung rộng hơn (4:5, 1:1)
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, outWidth, outHeight),
+      ui.Paint()..color = const Color(0xFF6B0E14),
+    );
+
+    final srcRatio = src.width / src.height;
+    double dstW;
+    double dstH;
+    if (srcRatio > _aspect.ratio) {
+      dstW = outWidth;
+      dstH = outWidth / srcRatio;
+    } else {
+      dstH = outHeight;
+      dstW = outHeight * srcRatio;
+    }
+    final dx = (outWidth - dstW) / 2;
+    final dy = (outHeight - dstH) / 2;
+
+    canvas.drawImageRect(
+      src,
+      ui.Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()),
+      ui.Rect.fromLTWH(dx, dy, dstW, dstH),
+      paint,
+    );
+
+    final picture = recorder.endRecording();
+    final outImg = await picture.toImage(outWidth.toInt(), outHeight.toInt());
+    final data = await outImg.toByteData(format: ui.ImageByteFormat.png);
+    src.dispose();
+    outImg.dispose();
+    return data?.buffer.asUint8List() ?? widget.imageBytes;
+  }
 
   Future<void> _saveGallery({bool showIosGuide = false}) async {
     setState(() => _busy = true);
     try {
-      await _wallpaperService.saveToGallery(widget.imageBytes);
+      final bytes = await _renderSelectedAspect();
+      await _wallpaperService.saveToGallery(bytes);
       if (!mounted) return;
       if (showIosGuide) {
         _showIosWallpaperGuideSheet();
@@ -108,7 +169,8 @@ class _ExportWallpaperScreenState extends State<ExportWallpaperScreen> {
   }
 
   Future<void> _shareImage() async {
-    final file = await _wallpaperService.saveBytesToTempPng(widget.imageBytes, name: 'thiep_lixi_2027');
+    final bytes = await _renderSelectedAspect();
+    final file = await _wallpaperService.saveBytesToTempPng(bytes, name: 'thiep_lixi_2027');
     await Share.shareXFiles(
       [XFile(file.path)],
       text: 'Chúc Mừng Năm Mới Đinh Mùi 2027! Quét mã VietQR trên thiệp để gửi lì xì lấy hên nhé!',
@@ -175,9 +237,10 @@ class _ExportWallpaperScreenState extends State<ExportWallpaperScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                 child: AspectRatio(
-                  aspectRatio: 360 / 780,
+                  aspectRatio: _aspect.ratio,
                   child: Container(
                     decoration: BoxDecoration(
+                      color: const Color(0xFF6B0E14),
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: Colors.black87, width: 6),
                       boxShadow: [
@@ -192,13 +255,35 @@ class _ExportWallpaperScreenState extends State<ExportWallpaperScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.memory(widget.imageBytes, fit: BoxFit.cover),
-                        if (_showMockClock) const LockScreenSafeZoneOverlay(),
+                        Image.memory(
+                          widget.imageBytes,
+                          fit: _aspect == ExportAspectPreset.wallpaper
+                              ? BoxFit.cover
+                              : BoxFit.contain,
+                        ),
+                        if (_showMockClock && _aspect == ExportAspectPreset.wallpaper)
+                          const LockScreenSafeZoneOverlay(),
                       ],
                     ),
                   ),
                 ),
               ),
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: ExportAspectPreset.values.map((preset) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(preset.label),
+                    selected: _aspect == preset,
+                    onSelected: (_) => setState(() => _aspect = preset),
+                  ),
+                );
+              }).toList(),
             ),
           ),
           Padding(

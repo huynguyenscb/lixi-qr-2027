@@ -1,0 +1,258 @@
+[
+  {
+    "id": "f01",
+    "topic": "tai_loc",
+    "rank": "Đại Cát",
+    "title": "Lộc Tràn Đầu Xuân",
+    "message": "Năm Đinh Mùi mở lối hanh thông, tiền vào như nước sông Đà, chi tiêu lại gặp quý nhân.",
+    "luckyAmount": 168000
+  },
+  {
+    "id": "f02",
+    "topic": "tai_loc",
+    "rank": "Đại Cát",
+    "title": "Vàng Rơi Đúng Túi",
+    "message": "Đầu năm gieo hạt may mắn, giữa năm thu hoạch bội thu, cuối năm dư dả an nhàn.",
+    "luckyAmount": 88000
+  },
+  {
+    "id": "f03",
+    "topic": "tai_loc",
+    "rank": "Trung Cát",
+    "title": "Lộc Nhỏ Sinh Lộc Lớn",
+    "message": "Tài vận tăng đều từng bước, giữ tâm vững vàng và biết chớp cơ hội nhỏ sẽ thành quả lớn.",
+    "luckyAmount": 68000
+  },
+  {
+    "id": "f04",
+    "topic": "tai_loc",
+    "rank": "Đại Cát",
+    "title": "Khai Xuân Phát Tài",
+    "message": "Một vốn bốn lời, kế hoạch ấp ủ lâu nay năm 2027 rất hợp để bắt đầu sinh lộc.",
+    "luckyAmount": 200000
+  },
+  {
+    "id": "f05",
+    "topic": "tai_loc",
+    "rank": "Tiểu Cát",
+    "title": "Túi Tiền Rủng Rỉnh",
+    "message": "Không lo thiếu hụt, mỗi tháng đều có khoản vui bất ngờ bù đắp công sức đã bỏ ra.",
+    "luckyAmount": 50000
+  },
+  {
+    "id": "f06",
+    "topic": "tai_loc",
+    "rank": "Trung Cát",
+    "title": "Quý Nhân Dẫn Đường",
+    "message": "Có người mở lời giới thiệu cơ hội tài chính hoặc hợp tác bền vững trong nửa đầu năm.",
+    "luckyAmount": 99000
+  },
+  {
+    "id": "f07",
+    "topic": "tai_loc",
+    "rank": "Vui Vẻ",
+    "title": "Lộc Ăn Lộc Uống",
+    "message": "Năm nay dễ được mời trà sữa, bao ăn và nhận quà vặt bất ngờ từ hội bạn thân.",
+    "luckyAmount": 39000
+  },
+  {
+    "id": "f08",
+    "topic": "tai_loc",
+    "rank": "Đại Cát",
+    "title": "Mưa Vàng Đinh Mùi",
+    "message": "Đường tiền bạc sáng rực, thưởng cuối năm và nguồn thu phụ đều có tín hiệu khởi sắc.",
+    "luckyAmount": 188000
+  },
+  {
+    "id": "f09",
+    "topic": "cong_viec",
+    "rank": "Đại Cát",
+    "title": "Thăng Hạng Rực Rỡ",
+    "message": "Nỗ lực âm thầm được ghi nhận đúng lúc, sẵn sàng đón vai trò mới hoặc mức lương mới.",
+    "luckyAmount": 168000
+  },
+  {
+    "id": "f10",
+    "topic": "cong_viec",
+    "rank": "Trung Cát",
+    "title": "Ý Tưởng Bùng Nổ",
+    "message": "Trí sáng tâm an, các dự án cá nhân hoặc học tập đều tiến nhanh hơn dự kiến.",
+    "luckyAmount": 88000
+  },
+  {
+    "id": "f11",
+    "topic": "cong_viec",
+    "rank": "Đại Cát",
+    "title": "Cầu Được Ước Thấy",
+    "message": "Mục tiêu quan trọng nhất năm nay có tỷ lệ hoàn thành cao, cứ tự tin bước tới.",
+    "luckyAmount": 100000
+  },
+  {
+    "id": "f12",
+    "topic": "cong_viec",
+    "rank": "Tiểu Cát",
+    "title": "Đồng Đội Hợp Ý",
+    "message": "Làm việc nhóm nhẹ nhàng hơn hẳn, ít deadline gắt và nhiều buổi họp hiệu quả.",
+    "luckyAmount": 68000
+  },
+  {
+    "id": "f13",
+    "topic": "cong_viec",
+    "rank": "Trung Cát",
+    "title": "Thi Cử Đỗ Đạt",
+    "message": "Chữ nghĩa sáng suốt, ôn đâu trúng đó, chứng chỉ và kỳ thi quan trọng đều thuận lợi.",
+    "luckyAmount": 79000
+  },
+  {
+    "id": "f14",
+    "topic": "cong_viec",
+    "rank": "Vui Vẻ",
+    "title": "Ít Bug Nhiều Thưởng",
+    "message": "Chúc công việc trôi chảy như nước, sếp vui tính, khách hàng chốt nhanh không đổi ý.",
+    "luckyAmount": 50000
+  },
+  {
+    "id": "f15",
+    "topic": "cong_viec",
+    "rank": "Đại Cát",
+    "title": "Bứt Phá Ngoạn Mục",
+    "message": "Năm 2027 là bước ngoặt tốt để thử thách ở môi trường mới hoặc nâng tầm thương hiệu cá nhân.",
+    "luckyAmount": 200000
+  },
+  {
+    "id": "f16",
+    "topic": "cong_viec",
+    "rank": "Trung Cát",
+    "title": "Vững Tay Chèo",
+    "message": "Dù đôi lúc bận rộn, bạn luôn xoay xở gọn gàng và nhận được lời khen xứng đáng.",
+    "luckyAmount": 66000
+  },
+  {
+    "id": "f17",
+    "topic": "tinh_duyen",
+    "rank": "Đại Cát",
+    "title": "Duyên Lành Gõ Cửa",
+    "message": "Đào hoa vượng sắc, người độc thân dễ gặp đúng tần số; người có đôi thêm gắn bó bền chặt.",
+    "luckyAmount": 99000
+  },
+  {
+    "id": "f18",
+    "topic": "tinh_duyen",
+    "rank": "Trung Cát",
+    "title": "Ngọt Ngào Như Mứt Tết",
+    "message": "Những lời hỏi thăm giản dị năm nay lại tạo nên kỷ niệm ấm áp khó quên.",
+    "luckyAmount": 68000
+  },
+  {
+    "id": "f19",
+    "topic": "tinh_duyen",
+    "rank": "Đại Cát",
+    "title": "Đồng Lòng Hạnh Phúc",
+    "message": "Thấu hiểu và lắng nghe nhiều hơn, mọi kế hoạch chung trong năm 2027 đều êm đẹp.",
+    "luckyAmount": 168000
+  },
+  {
+    "id": "f20",
+    "topic": "tinh_duyen",
+    "rank": "Vui Vẻ",
+    "title": "Tín Hiệu Vũ Trụ",
+    "message": "Ai đó đang âm thầm quý mến bạn đấy, năm mới nhớ mỉm cười thật tươi và mở lòng hơn nhé!",
+    "luckyAmount": 52000
+  },
+  {
+    "id": "f21",
+    "topic": "tinh_duyen",
+    "rank": "Tiểu Cát",
+    "title": "Gia Đạo Hòa Thuận",
+    "message": "Không khí gia đình ấm êm, người thân luôn là hậu phương vững chắc nhất cho bạn.",
+    "luckyAmount": 88000
+  },
+  {
+    "id": "f22",
+    "topic": "tinh_duyen",
+    "rank": "Trung Cát",
+    "title": "Bạn Hiền Sum Vầy",
+    "message": "Kết nối lại với những mối quan hệ chất lượng, đi đến đâu cũng có người đón chào.",
+    "luckyAmount": 66000
+  },
+  {
+    "id": "f23",
+    "topic": "tinh_duyen",
+    "rank": "Đại Cát",
+    "title": "Yêu Thương Trọn Vẹn",
+    "message": "Tình cảm nở rộ đúng thời điểm, vừa vui vẻ tự do vừa có chỗ dựa bình yên.",
+    "luckyAmount": 131000
+  },
+  {
+    "id": "f24",
+    "topic": "tinh_duyen",
+    "rank": "Vui Vẻ",
+    "title": "Hết Ế Nhờ Lì Xì",
+    "message": "Gửi đi một phong bao lì xì chân thành, biết đâu nhận lại cả một câu chuyện tình đẹp!",
+    "luckyAmount": 20000
+  },
+  {
+    "id": "f25",
+    "topic": "suc_khoe",
+    "rank": "Đại Cát",
+    "title": "Tâm An Thân Khỏe",
+    "message": "Ngủ ngon, ăn khỏe, tinh thần thư thái — nền tảng vững chắc cho mọi kế hoạch năm Đinh Mùi.",
+    "luckyAmount": 88000
+  },
+  {
+    "id": "f26",
+    "topic": "suc_khoe",
+    "rank": "Trung Cát",
+    "title": "Năng Lượng Tươi Mới",
+    "message": "Thói quen vận động nhỏ mỗi ngày trong năm 2027 sẽ mang lại sự thay đổi tích cực bất ngờ.",
+    "luckyAmount": 68000
+  },
+  {
+    "id": "f27",
+    "topic": "suc_khoe",
+    "rank": "Tiểu Cát",
+    "title": "Nhẹ Nhàng Bình An",
+    "message": "Bớt lo toan chuyện cũ, ưu tiên nghỉ ngơi đúng giờ, cả năm nhẹ gánh và vui tươi.",
+    "luckyAmount": 50000
+  },
+  {
+    "id": "f28",
+    "topic": "suc_khoe",
+    "rank": "Đại Cát",
+    "title": "Trường Thọ An Khang",
+    "message": "Cả nhà bình an mạnh khỏe, nụ cười rạng rỡ suốt bốn mùa Xuân Hạ Thu Đông.",
+    "luckyAmount": 168000
+  },
+  {
+    "id": "f29",
+    "topic": "suc_khoe",
+    "rank": "Trung Cát",
+    "title": "Chuyển Động Tích Cực",
+    "message": "Những chuyến đi xa, dã ngoại cuối tuần sẽ nạp đầy năng lượng sáng tạo cho bạn.",
+    "luckyAmount": 79000
+  },
+  {
+    "id": "f30",
+    "topic": "suc_khoe",
+    "rank": "Vui Vẻ",
+    "title": "Ăn Ngon Không Lo Tăng Cân",
+    "message": "Tết này cứ thoải mái thưởng thức bánh chưng dưa hành, ra Giêng tập lại vẫn đẹp rạng ngời!",
+    "luckyAmount": 39000
+  },
+  {
+    "id": "f31",
+    "topic": "suc_khoe",
+    "rank": "Trung Cát",
+    "title": "Bình An Vạn Dặm",
+    "message": "Đi lại thuận buồm xuôi gió, mọi hành trình đầu năm đều vui vẻ và trọn vẹn.",
+    "luckyAmount": 99000
+  },
+  {
+    "id": "f32",
+    "topic": "suc_khoe",
+    "rank": "Đại Cát",
+    "title": "Sáng Mắt Khỏe Tâm",
+    "message": "Ít thức khuya, nhiều niềm vui thật ngoài đời — năm 2027 sắc vóc và khí chất đều thăng hạng.",
+    "luckyAmount": 100000
+  }
+]

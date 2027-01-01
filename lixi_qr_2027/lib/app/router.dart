@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/canvas_editor_screen.dart';
 import 'package:lixi_qr_2027/features/export_wallpaper/presentation/export_wallpaper_screen.dart';
 import 'package:lixi_qr_2027/features/home/presentation/home_screen.dart';
+import 'package:lixi_qr_2027/features/kiosk/presentation/kiosk_screen.dart';
+import 'package:lixi_qr_2027/features/ledger/presentation/ledger_screen.dart';
+import 'package:lixi_qr_2027/features/lucky_draw/presentation/lucky_draw_screen.dart';
 import 'package:lixi_qr_2027/features/qr_setup/presentation/qr_setup_screen.dart';
 import 'package:lixi_qr_2027/features/wishes/presentation/wishes_screen.dart';
 
@@ -33,6 +36,18 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/wishes',
       builder: (_, __) => const WishesScreen(),
+    ),
+    GoRoute(
+      path: '/lucky-draw',
+      builder: (_, __) => const LuckyDrawScreen(),
+    ),
+    GoRoute(
+      path: '/kiosk',
+      builder: (_, __) => const KioskScreen(),
+    ),
+    GoRoute(
+      path: '/ledger',
+      builder: (_, __) => const LedgerScreen(),
     ),
   ],
 );

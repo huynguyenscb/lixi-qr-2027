@@ -35,4 +35,5 @@ flutter:
   assets:
     - assets/data/banks.json
     - assets/data/wishes_2027.json
+    - assets/data/fortunes_2027.json
     - assets/stickers/

@@ -5,6 +5,9 @@ class AppConstants {
   static const String subtitle = 'Thiệp Tết Đinh Mùi • VietQR';
   static const String wallpaperChannel = 'com.lixiqr2027/wallpaper';
 
+  /// Mùng 1 Tết Đinh Mùi 2027 (06/02/2027).
+  static final DateTime tet2027Date = DateTime(2027, 2, 6, 0, 0, 0);
+
   /// URL Cloudflare Worker proxy cho tính năng tạo câu chúc bằng AI (tùy chọn).
   /// Truyền qua: --dart-define=AI_PROXY_URL=https://xxx.workers.dev
   static const String aiProxyUrl = String.fromEnvironment(
@@ -54,6 +57,10 @@ class AppConstants {
 
   static const List<({String path, String label})> stickers = [
     (path: 'assets/stickers/dinh_mui_2027.svg', label: 'Đinh Mùi 2027'),
+    (path: 'assets/stickers/de_dinh_mui.svg', label: 'Linh vật Dê'),
+    (path: 'assets/stickers/cau_doi_an_khang.svg', label: 'Câu đối đỏ'),
+    (path: 'assets/stickers/con_dau_2027.svg', label: 'Con dấu 2027'),
+    (path: 'assets/stickers/quat_giay.svg', label: 'Quạt giấy'),
     (path: 'assets/stickers/lixi.svg', label: 'Bao lì xì'),
     (path: 'assets/stickers/hoa_mai.svg', label: 'Hoa mai'),
     (path: 'assets/stickers/hoa_dao.svg', label: 'Hoa đào'),
@@ -61,5 +68,13 @@ class AppConstants {
     (path: 'assets/stickers/dong_xu.svg', label: 'Đồng xu 2027'),
     (path: 'assets/stickers/phao_hoa.svg', label: 'Pháo hoa'),
     (path: 'assets/stickers/chu_phuc.svg', label: 'Chữ Phúc'),
+  ];
+
+  static const List<({String id, String label})> fortuneTopics = [
+    (id: 'all', label: 'Tất cả'),
+    (id: 'tai_loc', label: 'Tài lộc'),
+    (id: 'cong_viec', label: 'Công việc'),
+    (id: 'tinh_duyen', label: 'Tình duyên'),
+    (id: 'suc_khoe', label: 'Sức khỏe'),
   ];
 }

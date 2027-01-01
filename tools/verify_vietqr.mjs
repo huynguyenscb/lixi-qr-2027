@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const root = path.resolve(import.meta.dirname, '..');
 const banksPath = path.join(root, 'lixi_qr_2027', 'assets', 'data', 'banks.json');
 const wishesPath = path.join(root, 'lixi_qr_2027', 'assets', 'data', 'wishes_2027.json');
+const fortunesPath = path.join(root, 'lixi_qr_2027', 'assets', 'data', 'fortunes_2027.json');
 const stickersDir = path.join(root, 'lixi_qr_2027', 'assets', 'stickers');
 
 function crc16Ccitt(input) {
@@ -74,9 +75,20 @@ console.log(
   `✓ wishes_2027.json valid (${wishes.qr_greetings.length} lời chúc QR, ${wishes.card_greetings.length} lời chúc thiệp, ${wishes.thank_you_replies.length} câu cảm ơn)`
 );
 
-// 3. Verify stickers
+// 3. Verify fortunes_2027.json
+const fortunes = JSON.parse(fs.readFileSync(fortunesPath, 'utf8'));
+assert.ok(fortunes.length >= 30, `Expected >= 30 fortunes, got ${fortunes.length}`);
+const fortuneIds = new Set();
+for (const f of fortunes) {
+  assert.ok(f.id && !fortuneIds.has(f.id), `Invalid/duplicate fortune id: ${f.id}`);
+  assert.ok(f.title && f.message && f.rank && f.luckyAmount >= 10000, `Invalid fortune entry: ${f.id}`);
+  fortuneIds.add(f.id);
+}
+console.log(`✓ fortunes_2027.json valid (${fortunes.length} quẻ đầu năm Đinh Mùi 2027)`);
+
+// 4. Verify stickers
 const stickers = fs.readdirSync(stickersDir).filter((f) => f.endsWith('.svg'));
-assert.ok(stickers.length >= 8, `Expected >= 8 SVG stickers, got ${stickers.length}`);
+assert.ok(stickers.length >= 12, `Expected >= 12 SVG stickers, got ${stickers.length}`);
 for (const f of stickers) {
   const content = fs.readFileSync(path.join(stickersDir, f), 'utf8');
   assert.ok(content.includes('<svg') && content.includes('</svg>'), `Invalid SVG: ${f}`);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
+import 'package:lixi_qr_2027/core/models/bank_account_profile.dart';
 import 'package:lixi_qr_2027/core/models/bank_info.dart';
 import 'package:lixi_qr_2027/core/models/qr_config.dart';
 import 'package:lixi_qr_2027/core/services/bank_repository.dart';
@@ -12,6 +13,7 @@ import 'package:lixi_qr_2027/features/canvas_editor/application/canvas_controlle
 import 'package:lixi_qr_2027/features/qr_setup/domain/vietqr_builder.dart';
 import 'package:lixi_qr_2027/features/wishes/data/wish_repository.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 class QrSetupScreen extends ConsumerStatefulWidget {
   const QrSetupScreen({super.key, this.fromEditor = false});
@@ -103,7 +105,29 @@ class _QrSetupScreenState extends ConsumerState<QrSetupScreen> {
     final cfg = _buildCurrentConfig();
     if (cfg == null) return;
 
-    await ref.read(storageServiceProvider).saveLastQrConfig(cfg);
+    final storage = ref.read(storageServiceProvider);
+    await storage.saveLastQrConfig(cfg);
+    final existing = await storage.loadBankProfiles();
+    final alreadyExists = existing.any(
+      (p) =>
+          p.bankBin == cfg.bankBin &&
+          p.accountNumber == cfg.accountNumber,
+    );
+    if (!alreadyExists) {
+      await storage.saveBankProfile(
+        BankAccountProfile(
+          id: const Uuid().v4(),
+          label: cfg.bankShortName,
+          bankCode: cfg.bankCode,
+          bankShortName: cfg.bankShortName,
+          bankBin: cfg.bankBin,
+          accountNumber: cfg.accountNumber,
+          accountName: cfg.accountName,
+          isDefault: existing.isEmpty,
+        ),
+      );
+      ref.invalidate(bankProfilesProvider);
+    }
     final editor = ref.read(canvasEditorProvider.notifier);
 
     if (widget.fromEditor) {
@@ -113,6 +137,73 @@ class _QrSetupScreenState extends ConsumerState<QrSetupScreen> {
       editor.startNewWithQr(cfg);
       if (mounted) context.push('/editor');
     }
+  }
+
+  Future<void> _saveCurrentAsProfile(List<BankInfo> banks) async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final cfg = _buildCurrentConfig();
+    if (cfg == null) return;
+
+    final labelCtrl = TextEditingController(text: cfg.bankShortName);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Lưu tài khoản nhanh'),
+        content: TextField(
+          controller: labelCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Tên gợi nhớ',
+            hintText: 'VD: Cá nhân, Gia đình, MoMo...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    final label = labelCtrl.text.trim();
+    labelCtrl.dispose();
+    if (confirmed != true) return;
+
+    final bank = banks.firstWhere(
+      (b) => b.bin == cfg.bankBin,
+      orElse: () => banks.first,
+    );
+    await ref.read(storageServiceProvider).saveBankProfile(
+          BankAccountProfile(
+            id: const Uuid().v4(),
+            label: label.isEmpty ? bank.shortName : label,
+            bankCode: cfg.bankCode,
+            bankShortName: cfg.bankShortName,
+            bankBin: cfg.bankBin,
+            accountNumber: cfg.accountNumber,
+            accountName: cfg.accountName,
+            isDefault: true,
+          ),
+        );
+    ref.invalidate(bankProfilesProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã lưu tài khoản "${label.isEmpty ? bank.shortName : label}"')),
+    );
+  }
+
+  void _applyProfile(BankAccountProfile profile, List<BankInfo> banks) {
+    setState(() {
+      _selectedBank = banks.firstWhere(
+        (b) => b.bin == profile.bankBin,
+        orElse: () => banks.first,
+      );
+      _accountCtrl.text = profile.accountNumber;
+      _nameCtrl.text = profile.accountName;
+    });
   }
 
   Future<void> _pickRandomGreeting() async {
@@ -200,6 +291,7 @@ class _QrSetupScreenState extends ConsumerState<QrSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final banksAsync = ref.watch(banksProvider);
+    final profiles = ref.watch(bankProfilesProvider).valueOrNull ?? const [];
     final config = _buildCurrentConfig();
     final memoPreview = VietnamTextNormalizer.toQrMemo(
       _memoCtrl.text,
@@ -227,6 +319,45 @@ class _QrSetupScreenState extends ConsumerState<QrSetupScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
+              // Chuyển nhanh nhiều tài khoản ngân hàng đã lưu
+              if (profiles.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Tài khoản đã lưu',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _saveCurrentAsProfile(banks),
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 17),
+                      label: const Text('Lưu thêm'),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: profiles.map((p) {
+                    final selected = _selectedBank?.bin == p.bankBin &&
+                        _accountCtrl.text.trim() == p.accountNumber;
+                    return InputChip(
+                      label: Text('${p.label} • ${p.maskedAccountNumber}'),
+                      selected: selected,
+                      onPressed: () => _applyProfile(p, banks),
+                      onDeleted: () async {
+                        await ref
+                            .read(storageServiceProvider)
+                            .deleteBankProfile(p.id);
+                        ref.invalidate(bankProfilesProvider);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               // Card preview QR trực tiếp
               Card(
                 child: Padding(
