@@ -52,65 +52,173 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Có phiên bản mới v${result.latestVersion}'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Phiên bản hiện tại: v${result.currentVersion}\n'
-                'Bản mới nhất: v${result.latestVersion}'
-                '${result.assetName != null ? '\nTệp: ${result.assetName}' : ''}',
-                style: const TextStyle(fontSize: 13.5, height: 1.45),
+      barrierDismissible: false,
+      builder: (ctx) {
+        var downloading = false;
+        var progress = 0.0;
+        var received = 0;
+        var total = 0;
+        String? statusText;
+        String? downloadedPath;
+
+        String formatMb(int bytes) =>
+            (bytes / (1024 * 1024)).toStringAsFixed(1);
+
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text('Có phiên bản mới v${result.latestVersion}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Phiên bản hiện tại: v${result.currentVersion}\n'
+                    'Bản mới nhất: v${result.latestVersion}'
+                    '${result.assetName != null ? '\nTệp: ${result.assetName}' : ''}',
+                    style: const TextStyle(fontSize: 13.5, height: 1.45),
+                  ),
+                  if (result.releaseNotes.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Nội dung cập nhật:',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      result.releaseNotes,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.black54,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                  if (downloading) ...[
+                    const SizedBox(height: 14),
+                    LinearProgressIndicator(
+                      value: total > 0 ? progress : null,
+                      borderRadius: BorderRadius.circular(8),
+                      minHeight: 7,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      total > 0
+                          ? 'Đang tải: ${(progress * 100).round()}% (${formatMb(received)} / ${formatMb(total)} MB)'
+                          : 'Đang tải: ${formatMb(received)} MB...',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                  if (statusText != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      statusText!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: Color(0xFF8E0E17),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              if (result.releaseNotes.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                const Text(
-                  'Nội dung cập nhật:',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  result.releaseNotes,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Colors.black54,
-                    height: 1.4,
+            ),
+            actions: [
+              TextButton(
+                onPressed: downloading ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Để sau'),
+              ),
+              TextButton(
+                onPressed: downloading
+                    ? null
+                    : () async {
+                        final err = await service
+                            .openDownloadUrlWithError(result.downloadUrl);
+                        if (!mounted) return;
+                        if (err != null) {
+                          await Clipboard.setData(
+                            ClipboardData(text: result.downloadUrl),
+                          );
+                          if (!ctx.mounted) return;
+                          setDialogState(() {
+                            statusText =
+                                '$err — đã sao chép link tải APK!';
+                          });
+                        }
+                      },
+                child: const Text('Mở web'),
+              ),
+              if (downloadedPath != null && !downloading)
+                FilledButton.icon(
+                  onPressed: () async {
+                    final installRes =
+                        await service.installDownloadedApk(downloadedPath!);
+                    if (!ctx.mounted) return;
+                    if (installRes.isOk) {
+                      Navigator.of(ctx).pop();
+                    } else {
+                      setDialogState(() {
+                        statusText = installRes.message ??
+                            'Không mở được trình cài đặt APK.';
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.install_mobile_outlined, size: 18),
+                  label: const Text('Cài đặt lại'),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: downloading
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            downloading = true;
+                            progress = 0;
+                            received = 0;
+                            total = 0;
+                            statusText = null;
+                          });
+                          final installRes =
+                              await service.downloadAndInstallApk(
+                            result.downloadUrl,
+                            assetName: result.assetName,
+                            onProgress: (p, r, t) {
+                              if (!ctx.mounted) return;
+                              setDialogState(() {
+                                progress = p;
+                                received = r;
+                                total = t;
+                              });
+                            },
+                          );
+                          if (!ctx.mounted) return;
+                          setDialogState(() {
+                            downloading = false;
+                            downloadedPath = installRes.filePath;
+                            if (installRes.isOk) {
+                              statusText =
+                                  'Đã mở trình cài đặt hệ thống. Hãy bấm "Cập nhật" để hoàn tất.';
+                            } else {
+                              statusText = installRes.message ??
+                                  'Không thể tải hoặc cài đặt APK.';
+                            }
+                          });
+                        },
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: Text(
+                    downloading
+                        ? 'Đang tải...'
+                        : 'Tải & cài v${result.latestVersion}',
                   ),
                 ),
-              ],
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Để sau'),
-          ),
-          FilledButton.icon(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              final ok = await service.openDownloadUrl(result.downloadUrl);
-              if (!mounted) return;
-              if (!ok) {
-                await Clipboard.setData(ClipboardData(text: result.downloadUrl));
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Không tự mở được trình duyệt — đã sao chép link tải APK! Hãy dán vào Chrome để tải.',
-                    ),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.download_outlined, size: 18),
-            label: Text('Tải v${result.latestVersion}'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

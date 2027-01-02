@@ -18,13 +18,27 @@ class AboutScreen extends ConsumerStatefulWidget {
 
 class _AboutScreenState extends ConsumerState<AboutScreen> {
   bool _checking = false;
+  bool _downloading = false;
+  double _downloadProgress = 0;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String? _downloadedApkPath;
+  String? _installNotice;
+  bool _installNoticeIsError = false;
   AppUpdateResult? _lastResult;
   String? _lastCheckedLabel;
 
+  String _formatMb(int bytes) =>
+      (bytes / (1024 * 1024)).toStringAsFixed(1);
+
   Future<void> _checkUpdate() async {
-    if (!Platform.isAndroid || _checking) return;
+    if (!Platform.isAndroid || _checking || _downloading) return;
     HapticFeedback.selectionClick();
-    setState(() => _checking = true);
+    setState(() {
+      _checking = true;
+      _installNotice = null;
+      _installNoticeIsError = false;
+    });
 
     final result = await ref.read(appUpdateServiceProvider).checkLatestRelease();
     if (!mounted) return;
@@ -37,6 +51,84 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
       _lastResult = result;
       _lastCheckedLabel = '$hh:$mm hôm nay';
     });
+  }
+
+  Future<void> _downloadAndInstall(AppUpdateResult update) async {
+    if (!Platform.isAndroid || _downloading) return;
+    HapticFeedback.selectionClick();
+    final service = ref.read(appUpdateServiceProvider);
+
+    setState(() {
+      _downloading = true;
+      _downloadProgress = 0;
+      _receivedBytes = 0;
+      _totalBytes = 0;
+      _installNotice = null;
+      _installNoticeIsError = false;
+    });
+
+    final res = await service.downloadAndInstallApk(
+      update.downloadUrl,
+      assetName: update.assetName,
+      onProgress: (progress, received, total) {
+        if (!mounted) return;
+        setState(() {
+          _downloadProgress = progress;
+          _receivedBytes = received;
+          _totalBytes = total;
+        });
+      },
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _downloading = false;
+      _downloadedApkPath = res.filePath ?? _downloadedApkPath;
+      if (res.status == InstallApkStatus.started) {
+        _installNotice =
+            'Đã tải xong APK và mở trình cài đặt hệ thống. Hãy bấm "Cập nhật" để hoàn tất.';
+        _installNoticeIsError = false;
+      } else if (res.status == InstallApkStatus.permissionRequired) {
+        _installNotice = res.message;
+        _installNoticeIsError = false;
+      } else {
+        _installNotice = res.message ?? 'Không thể tải hoặc cài đặt APK.';
+        _installNoticeIsError = true;
+      }
+    });
+  }
+
+  Future<void> _retryInstallDownloaded() async {
+    final path = _downloadedApkPath;
+    if (path == null || !Platform.isAndroid || _downloading) return;
+    final res =
+        await ref.read(appUpdateServiceProvider).installDownloadedApk(path);
+    if (!mounted) return;
+    setState(() {
+      if (res.status == InstallApkStatus.started) {
+        _installNotice =
+            'Đã mở trình cài đặt hệ thống. Hãy bấm "Cập nhật" để hoàn tất.';
+        _installNoticeIsError = false;
+      } else {
+        _installNotice = res.message ?? 'Không mở được trình cài đặt APK.';
+        _installNoticeIsError = res.status == InstallApkStatus.failed;
+      }
+    });
+  }
+
+  Future<void> _openInBrowser(String url) async {
+    final err =
+        await ref.read(appUpdateServiceProvider).openDownloadUrlWithError(url);
+    if (!mounted) return;
+    if (err != null) {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$err — đã sao chép link tải APK!'),
+        ),
+      );
+    }
   }
 
   @override
@@ -312,7 +404,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                       runSpacing: 8,
                       children: [
                         FilledButton.icon(
-                          onPressed: _checking ? null : _checkUpdate,
+                          onPressed: (_checking || _downloading) ? null : _checkUpdate,
                           icon: _checking
                               ? const SizedBox(
                                   width: 16,
@@ -327,32 +419,92 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                             _checking ? 'Đang kiểm tra...' : 'Cập nhật phiên bản mới',
                           ),
                         ),
+                        if (_lastResult != null &&
+                            _lastResult!.hasUpdate &&
+                            _downloadedApkPath != null &&
+                            !_downloading)
+                          FilledButton.tonalIcon(
+                            onPressed: _retryInstallDownloaded,
+                            icon: const Icon(Icons.install_mobile_outlined),
+                            label: const Text('Cài đặt lại'),
+                          ),
                         if (_lastResult != null && _lastResult!.hasUpdate)
                           OutlinedButton.icon(
-                            onPressed: () async {
-                              final ok = await ref
-                                  .read(appUpdateServiceProvider)
-                                  .openDownloadUrl(_lastResult!.downloadUrl);
-                              if (!context.mounted) return;
-                              if (!ok) {
-                                await Clipboard.setData(
-                                  ClipboardData(text: _lastResult!.downloadUrl),
-                                );
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Không tự mở được trình duyệt — đã sao chép link tải APK!',
+                            onPressed: _downloading
+                                ? null
+                                : () => _downloadAndInstall(_lastResult!),
+                            icon: _downloading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
-                                  ),
-                                );
-                              }
-                            },
-                            icon: const Icon(Icons.download_outlined),
-                            label: Text('Tải v${_lastResult!.latestVersion}'),
+                                  )
+                                : const Icon(Icons.download_outlined),
+                            label: Text(
+                              _downloading
+                                  ? 'Đang tải...'
+                                  : 'Tải & cài v${_lastResult!.latestVersion}',
+                            ),
+                          ),
+                        if (_lastResult != null && _lastResult!.hasUpdate)
+                          TextButton.icon(
+                            onPressed: _downloading
+                                ? null
+                                : () => _openInBrowser(_lastResult!.downloadUrl),
+                            icon: const Icon(Icons.open_in_browser, size: 18),
+                            label: const Text('Mở trình duyệt'),
                           ),
                       ],
                     ),
+                    if (_downloading) ...[
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: _totalBytes > 0 ? _downloadProgress : null,
+                        borderRadius: BorderRadius.circular(8),
+                        minHeight: 7,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _totalBytes > 0
+                            ? 'Đang tải APK: ${(_downloadProgress * 100).round()}% (${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)} MB)'
+                            : 'Đang tải APK: ${_formatMb(_receivedBytes)} MB...',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                    if (_installNotice != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: _installNoticeIsError
+                              ? Colors.red.shade50
+                              : Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _installNoticeIsError
+                                ? Colors.red.shade200
+                                : Colors.blue.shade200,
+                          ),
+                        ),
+                        child: Text(
+                          _installNotice!,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: _installNoticeIsError
+                                ? Colors.red.shade900
+                                : Colors.blue.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Container(
                       width: double.infinity,

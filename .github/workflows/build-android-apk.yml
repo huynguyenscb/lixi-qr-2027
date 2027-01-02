@@ -56,6 +56,7 @@ jobs:
           cp lib/main.dart /tmp/custom_backup/main.dart
           cp android/app/src/main/AndroidManifest.xml /tmp/custom_backup/AndroidManifest.xml
           cp android/app/src/main/kotlin/com/lixiqr2027/app/MainActivity.kt /tmp/custom_backup/MainActivity.kt
+          cp android/app/src/main/res/xml/file_paths.xml /tmp/custom_backup/file_paths.xml
           cp ios/Runner/Info.plist /tmp/custom_backup/Info.plist
 
           flutter create --org com.lixiqr2027 --project-name lixi_qr_2027 --platforms=android .
@@ -64,6 +65,8 @@ jobs:
           cp /tmp/custom_backup/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/kotlin/com/lixiqr2027/app
           cp /tmp/custom_backup/MainActivity.kt android/app/src/main/kotlin/com/lixiqr2027/app/MainActivity.kt
+          mkdir -p android/app/src/main/res/xml
+          cp /tmp/custom_backup/file_paths.xml android/app/src/main/res/xml/file_paths.xml
           rm -f test/widget_test.dart
 
       - name: Configure Android signing (fixed keystore if provided)
