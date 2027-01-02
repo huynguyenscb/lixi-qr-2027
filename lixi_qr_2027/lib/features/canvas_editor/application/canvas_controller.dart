@@ -185,7 +185,116 @@ class CanvasEditorController extends StateNotifier<CanvasEditorState> {
 
   void setTemplate(String templateId) {
     final template = TetTemplate.byId(templateId);
-    state = state.copyWith(templateId: template.id);
+    final updatedLayers = state.layers.map((layer) {
+      if (layer.type == CanvasLayerType.text) {
+        var nextY = layer.y;
+        // Nếu mẫu có linh vật ở chân thiệp, tránh để dòng chữ dưới đè lên linh vật.
+        if (template.hasBottomMascot && nextY > 520) {
+          nextY = 160;
+        }
+        return layer.copyWith(
+          colorValue: template.textColor.toARGB32(),
+          y: nextY,
+        );
+      }
+      if (layer.type == CanvasLayerType.qrCard) {
+        // Mẫu có linh vật ở 1/3 dưới -> đẩy khung QR lên vùng thoáng trên giữa (~315).
+        final nextY = template.hasBottomMascot
+            ? (layer.y > 350 ? 315.0 : layer.y)
+            : layer.y;
+        return layer.copyWith(y: nextY);
+      }
+      return layer;
+    }).toList(growable: false);
+
+    state = state.copyWith(
+      templateId: template.id,
+      layers: updatedLayers,
+    );
+  }
+
+  /// Áp câu chúc & bố cục gợi ý đẹp chuẩn theo mẫu nền đang chọn (1 chạm).
+  void applyTemplateSuggestedCopy() {
+    final template = TetTemplate.byId(state.templateId);
+    final title = template.suggestedTitle;
+    final wish = template.suggestedWish;
+    if (title == null && wish == null) return;
+
+    final textLayers =
+        state.layers.where((l) => l.type == CanvasLayerType.text).toList();
+    final qrLayers =
+        state.layers.where((l) => l.type == CanvasLayerType.qrCard).toList();
+
+    final qrLayer = qrLayers.isNotEmpty
+        ? qrLayers.first.copyWith(
+            x: AppConstants.canvasWidth / 2,
+            y: template.hasBottomMascot ? 315.0 : 420.0,
+            scale: template.hasBottomMascot ? 0.92 : 1.0,
+          )
+        : CanvasLayer(
+            id: _uuid.v4(),
+            type: CanvasLayerType.qrCard,
+            x: AppConstants.canvasWidth / 2,
+            y: template.hasBottomMascot ? 315.0 : 420.0,
+            width: 224,
+            height: 290,
+            scale: template.hasBottomMascot ? 0.92 : 1.0,
+            qrCardStyle: QrCardStyle.redGold,
+          );
+
+    final nextLayers = <CanvasLayer>[
+      ...state.layers.where(
+        (l) =>
+            l.type != CanvasLayerType.text &&
+            l.type != CanvasLayerType.qrCard &&
+            !(template.isIllustrated && l.type == CanvasLayerType.sticker),
+      ),
+      if (title != null)
+        (textLayers.isNotEmpty
+            ? textLayers.first.copyWith(
+                text: title,
+                x: AppConstants.canvasWidth / 2,
+                y: template.hasBottomMascot ? 96.0 : 190.0,
+                fontSize: 22,
+                colorValue: template.textColor.toARGB32(),
+              )
+            : CanvasLayer(
+                id: _uuid.v4(),
+                type: CanvasLayerType.text,
+                text: title,
+                x: AppConstants.canvasWidth / 2,
+                y: template.hasBottomMascot ? 96.0 : 190.0,
+                width: 310,
+                height: 46,
+                fontSize: 22,
+                colorValue: template.textColor.toARGB32(),
+                fontStyle: CardFontStyle.serif,
+              )),
+      if (wish != null)
+        (textLayers.length >= 2
+            ? textLayers[1].copyWith(
+                text: wish,
+                x: AppConstants.canvasWidth / 2,
+                y: template.hasBottomMascot ? 148.0 : 625.0,
+                fontSize: 14,
+                colorValue: template.textColor.toARGB32(),
+              )
+            : CanvasLayer(
+                id: _uuid.v4(),
+                type: CanvasLayerType.text,
+                text: wish,
+                x: AppConstants.canvasWidth / 2,
+                y: template.hasBottomMascot ? 148.0 : 625.0,
+                width: 310,
+                height: 62,
+                fontSize: 14,
+                colorValue: template.textColor.toARGB32(),
+                fontStyle: CardFontStyle.modern,
+              )),
+      qrLayer,
+    ];
+
+    _pushHistory(nextLayers);
   }
 
   void toggleLockScreenGuide() {
@@ -308,14 +417,14 @@ class CanvasEditorController extends StateNotifier<CanvasEditorState> {
   }
 
   /// Phối ngẫu nhiên mẫu nền, kiểu khung QR và màu chữ hài hòa trong 1 chạm.
-  void magicShuffle() {
+  /// Chỉ trộn trong các mẫu mà người dùng đã có quyền dùng (Miễn phí hoặc cả VIP nếu đã mở khóa).
+  void magicShuffle({bool includeVip = false}) {
     final rng = Random();
-    final candidates = TetTemplate.builtIns
-        .where((t) => t.id != state.templateId)
-        .toList();
+    final pool = includeVip ? TetTemplate.builtIns : TetTemplate.freeTemplates;
+    final candidates = pool.where((t) => t.id != state.templateId).toList();
     final nextTemplate = candidates.isNotEmpty
         ? candidates[rng.nextInt(candidates.length)]
-        : TetTemplate.builtIns.first;
+        : pool.first;
     final qrStyles = QrCardStyle.values;
     final nextQrStyle = qrStyles[rng.nextInt(qrStyles.length)];
     final stickerPool = AppConstants.stickers.map((s) => s.path).toList();
@@ -323,13 +432,21 @@ class CanvasEditorController extends StateNotifier<CanvasEditorState> {
 
     final nextLayers = state.layers.map((layer) {
       if (layer.type == CanvasLayerType.text) {
+        var nextY = layer.y;
+        if (nextTemplate.hasBottomMascot && nextY > 520) {
+          nextY = 160;
+        }
         return layer.copyWith(
           colorValue: nextTemplate.textColor.toARGB32(),
           fontStyle: fontStyles[rng.nextInt(fontStyles.length)],
+          y: nextY,
         );
       }
       if (layer.type == CanvasLayerType.qrCard) {
-        return layer.copyWith(qrCardStyle: nextQrStyle);
+        final nextY = nextTemplate.hasBottomMascot
+            ? (layer.y > 350 ? 315.0 : layer.y)
+            : layer.y;
+        return layer.copyWith(qrCardStyle: nextQrStyle, y: nextY);
       }
       if (layer.type == CanvasLayerType.sticker && stickerPool.isNotEmpty) {
         return layer.copyWith(

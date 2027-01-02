@@ -10,12 +10,14 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
 import 'package:lixi_qr_2027/core/services/storage_service.dart';
+import 'package:lixi_qr_2027/core/services/vip_purchase_service.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/application/canvas_controller.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/domain/canvas_layer.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/domain/tet_template.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/widgets/layer_item_widget.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/widgets/lock_screen_safe_zone_overlay.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/presentation/widgets/template_background.dart';
+import 'package:lixi_qr_2027/features/vip/presentation/vip_paywall_sheet.dart';
 
 class CanvasEditorScreen extends ConsumerStatefulWidget {
   const CanvasEditorScreen({super.key});
@@ -56,6 +58,14 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
 
   Future<void> _saveAndGoExport() async {
     final state = ref.read(canvasEditorProvider);
+    final activeTemplate = TetTemplate.byId(state.templateId);
+    final vipUnlocked = ref.read(vipPurchaseProvider).isVipUnlocked;
+
+    if (activeTemplate.isVip && !vipUnlocked) {
+      final unlockedNow = await showVipPaywallSheet(context);
+      if (!mounted || !unlockedNow) return;
+    }
+
     await ref.read(storageServiceProvider).saveProject(state.toProject());
     ref.invalidate(savedProjectsProvider);
 
@@ -117,67 +127,336 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
 
   void _showTemplatesSheet() {
     final currentId = ref.read(canvasEditorProvider).templateId;
+    final activeCategory = TetTemplate.byId(currentId).category;
+    final initialIndex = TetTemplateCategory.values.indexOf(activeCategory);
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Chọn nền thiệp Tết Đinh Mùi 2027',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 132,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: TetTemplate.builtIns.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (_, i) {
-                  final tpl = TetTemplate.builtIns[i];
-                  final selected = tpl.id == currentId;
-                  return GestureDetector(
-                    onTap: () {
-                      ref.read(canvasEditorProvider.notifier).setTemplate(tpl.id);
-                      Navigator.pop(ctx);
-                    },
-                    child: SizedBox(
-                      width: 82,
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: selected ? Colors.red : Colors.black12,
-                                  width: selected ? 3 : 1,
+      backgroundColor: const Color(0xFFFFFBF3),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Consumer(
+        builder: (_, sheetRef, __) {
+          final vipState = sheetRef.watch(vipPurchaseProvider);
+          final editorState = sheetRef.watch(canvasEditorProvider);
+          final activeTpl = TetTemplate.byId(editorState.templateId);
+
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.72,
+            child: DefaultTabController(
+              length: TetTemplateCategory.values.length,
+              initialIndex: initialIndex < 0 ? 0 : initialIndex,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Kho 38 mẫu nền Tết 2027',
+                                style: TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              clipBehavior: Clip.antiAlias,
-                              child: TemplateBackground(template: tpl),
+                              Text(
+                                '8 mẫu Cơ bản miễn phí • 30 mẫu VIP (3 nhóm)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (vipState.isVipUnlocked)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified,
+                                  size: 14,
+                                  color: Colors.green.shade700,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'VIP đã mở',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.green.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: () => showVipPaywallSheet(ctx),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFB71C1C),
+                              foregroundColor: const Color(0xFFFFE082),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.workspace_premium, size: 15),
+                            label: Text(
+                              'Mở VIP ${vipState.displayPrice}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            tpl.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      ],
+                    ),
+                  ),
+                  TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelColor: const Color(0xFFB71C1C),
+                    unselectedLabelColor: Colors.black54,
+                    indicatorColor: const Color(0xFFB71C1C),
+                    labelStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    tabs: TetTemplateCategory.values.map((cat) {
+                      final count = TetTemplate.byCategory(cat).length;
+                      return Tab(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (cat.isVipGroup) ...[
+                              Icon(
+                                vipState.isVipUnlocked
+                                    ? Icons.workspace_premium
+                                    : Icons.lock_outline,
+                                size: 14,
+                                color: cat.isVipGroup
+                                    ? const Color(0xFFC78612)
+                                    : null,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Text('${cat.label} ($count)'),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: TabBarView(
+                      children: TetTemplateCategory.values.map((cat) {
+                        final items = TetTemplate.byCategory(cat);
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 0.56,
                           ),
-                        ],
+                          itemCount: items.length,
+                          itemBuilder: (_, i) {
+                            final tpl = items[i];
+                            final selected = tpl.id == editorState.templateId;
+                            final locked = tpl.isVip && !vipState.isVipUnlocked;
+
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                ref
+                                    .read(canvasEditorProvider.notifier)
+                                    .setTemplate(tpl.id);
+                                Navigator.pop(ctx);
+                              },
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: selected
+                                              ? const Color(0xFFB71C1C)
+                                              : Colors.black12,
+                                          width: selected ? 3 : 1,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          TemplateBackground(template: tpl),
+                                          if (tpl.isVip)
+                                            Positioned(
+                                              top: 6,
+                                              right: 6,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 2,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: locked
+                                                      ? const Color(0xDD1A1110)
+                                                      : const Color(0xDD1B5E20),
+                                                  borderRadius:
+                                                      BorderRadius.circular(999),
+                                                  border: Border.all(
+                                                    color:
+                                                        const Color(0xFFF8C846),
+                                                    width: 0.8,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      locked
+                                                          ? Icons
+                                                              .workspace_premium
+                                                          : Icons.check_circle,
+                                                      size: 10,
+                                                      color: const Color(
+                                                          0xFFFFE082),
+                                                    ),
+                                                    const SizedBox(width: 2),
+                                                    const Text(
+                                                      'VIP',
+                                                      style: TextStyle(
+                                                        color:
+                                                            Color(0xFFFFE082),
+                                                        fontSize: 9,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          if (selected)
+                                            Positioned(
+                                              bottom: 6,
+                                              left: 6,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.all(3),
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFFB71C1C),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.check,
+                                                  size: 12,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    tpl.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? const Color(0xFFB71C1C)
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  if (activeTpl.suggestedTitle != null)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFF3DD),
+                        border: Border(top: BorderSide(color: Color(0xFFE7D3B3))),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Gợi ý: "${activeTpl.suggestedTitle}"',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF6B2018),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.tonalIcon(
+                              onPressed: () {
+                                ref
+                                    .read(canvasEditorProvider.notifier)
+                                    .applyTemplateSuggestedCopy();
+                                Navigator.pop(ctx);
+                              },
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              icon: const Icon(Icons.auto_fix_high, size: 15),
+                              label: const Text(
+                                'Áp câu chúc mẫu',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  );
-                },
+                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -420,8 +699,10 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(canvasEditorProvider);
+    final vipState = ref.watch(vipPurchaseProvider);
     final notifier = ref.read(canvasEditorProvider.notifier);
     final template = TetTemplate.byId(state.templateId);
+    final isLockedVipPreview = template.isVip && !vipState.isVipUnlocked;
     final selected = state.selectedLayer;
     CanvasLayer? qrLayer;
     for (final l in state.layers) {
@@ -444,7 +725,7 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
             tooltip: 'Phối đẹp 1 chạm',
             onPressed: () {
               HapticFeedback.mediumImpact();
-              notifier.magicShuffle();
+              notifier.magicShuffle(includeVip: vipState.isVipUnlocked);
             },
             icon: const Icon(Icons.auto_fix_high, color: Color(0xFFF8C846)),
           ),
@@ -475,13 +756,58 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
                 foregroundColor: const Color(0xFF5D1014),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               ),
-              child: const Text('Xuất'),
+              child: Text(isLockedVipPreview ? 'Mở VIP' : 'Xuất'),
             ),
           ),
         ],
       ),
       body: Column(
         children: [
+          if (isLockedVipPreview && !_isExporting)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFF4A250A),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.workspace_premium,
+                    color: Color(0xFFFFE082),
+                    size: 17,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Đang xem trước mẫu VIP — mở khóa trọn bộ 30 mẫu để xuất ảnh sắc nét.',
+                      style: TextStyle(color: Color(0xFFFFF3D0), fontSize: 11.5),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        notifier.setTemplate(TetTemplate.freeTemplates.first.id),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Mẫu Free', style: TextStyle(fontSize: 11.5)),
+                  ),
+                  FilledButton(
+                    onPressed: () => showVipPaywallSheet(context),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFF8C846),
+                      foregroundColor: const Color(0xFF5D1014),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text(
+                      'Mở khóa',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (isQrTooSmall && !_isExporting)
             Container(
               width: double.infinity,
@@ -561,6 +887,37 @@ class _CanvasEditorScreenState extends ConsumerState<CanvasEditorScreen> {
                                   },
                                 ),
                               ),
+                              if (isLockedVipPreview && !_isExporting)
+                                IgnorePointer(
+                                  child: Center(
+                                    child: Transform.rotate(
+                                      angle: -0.35,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 18,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.36),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: const Color(0xFFF8C846)
+                                                .withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'XEM TRƯỚC MẪU VIP',
+                                          style: TextStyle(
+                                            color: Color(0xFFFFE082),
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               if (state.showLockScreenGuide && !_isExporting)
                                 const Positioned.fill(child: LockScreenSafeZoneOverlay()),
                             ],

@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lixi_qr_2027/app/constants.dart';
 import 'package:lixi_qr_2027/core/services/app_update_service.dart';
 import 'package:lixi_qr_2027/core/services/connectivity_service.dart';
+import 'package:lixi_qr_2027/core/services/vip_purchase_service.dart';
+import 'package:lixi_qr_2027/features/vip/presentation/vip_paywall_sheet.dart';
 
 class AboutScreen extends ConsumerStatefulWidget {
   const AboutScreen({super.key});
@@ -41,6 +43,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
   Widget build(BuildContext context) {
     final isAndroid = Platform.isAndroid;
     final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? false;
+    final vipState = ref.watch(vipPurchaseProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -131,6 +134,108 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Thẻ Gói VIP 30 Mẫu Thiệp (App Store / Google Play IAP + Khôi phục giao dịch)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.workspace_premium,
+                        color: Color(0xFFC78612),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Gói VIP 30 Mẫu Thiệp Tết 2027',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: vipState.isVipUnlocked
+                              ? Colors.green.shade50
+                              : Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          vipState.isVipUnlocked ? 'Đã mở khóa' : 'Chưa mở',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: vipState.isVipUnlocked
+                                ? Colors.green.shade800
+                                : Colors.brown.shade800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    vipState.isVipUnlocked
+                        ? 'Bạn đã sở hữu vĩnh viễn toàn bộ 30 mẫu thiệp VIP (Lịch sự, Hóm hỉnh, Trend giới trẻ) cùng 8 mẫu cơ bản miễn phí.'
+                        : '8 mẫu cơ bản luôn miễn phí. Nâng cấp VIP 1 lần (${vipState.displayPrice}) qua ${isAndroid ? 'Google Play' : 'App Store'} để mở khóa trọn bộ 30 mẫu thiết kế riêng cho Tết Đinh Mùi 2027.',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.black87,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (!vipState.isVipUnlocked)
+                        FilledButton.icon(
+                          onPressed: () => showVipPaywallSheet(context),
+                          icon: const Icon(
+                            Icons.workspace_premium,
+                            size: 18,
+                            color: Color(0xFFFFE082),
+                          ),
+                          label: Text('Mở khóa VIP (${vipState.displayPrice})'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: vipState.isPurchasing
+                            ? null
+                            : () async {
+                                await ref
+                                    .read(vipPurchaseProvider.notifier)
+                                    .restorePurchases();
+                                if (!context.mounted) return;
+                                final latest = ref.read(vipPurchaseProvider);
+                                final msg = latest.errorMessage ??
+                                    latest.statusMessage;
+                                if (msg != null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(msg)),
+                                  );
+                                }
+                              },
+                        icon: const Icon(Icons.restore, size: 18),
+                        label: const Text('Khôi phục giao dịch'),
+                      ),
+                    ],
                   ),
                 ],
               ),

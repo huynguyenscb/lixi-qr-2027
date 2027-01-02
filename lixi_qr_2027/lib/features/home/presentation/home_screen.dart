@@ -296,7 +296,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: _QuickCard(
                     icon: Icons.palette_outlined,
                     title: 'Mở Studio nhanh',
-                    subtitle: '12 sticker • 8 nền',
+                    subtitle: '8 nền Free • 30 mẫu VIP',
                     onTap: () => context.push('/editor'),
                   ),
                 ),

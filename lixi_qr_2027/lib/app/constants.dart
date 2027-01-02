@@ -2,8 +2,8 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Lì Xì QR 2027';
-  static const String appVersion = '1.2.3';
-  static const String appBuildNumber = '7';
+  static const String appVersion = '1.2.4';
+  static const String appBuildNumber = '8';
   static const String authorName = 'Huy Nguyễn';
   static const String createdDateLabel = 'Tháng 01/2027';
   static const String githubRepo = 'huynguyenscb/lixi-qr-2027';
@@ -23,6 +23,13 @@ class AppConstants {
     'AI_PROXY_URL',
     defaultValue: '',
   );
+
+  /// Mã sản phẩm In-App Purchase (Non-Consumable: mua 1 lần mở khóa trọn đời)
+  /// dùng đồng nhất trên App Store Connect và Google Play Console.
+  static const String vipTemplatesProductId = 'vip_templates_2027';
+
+  /// Giá hiển thị dự phòng khi chưa kết nối được kho Store / đang offline.
+  static const String vipTemplatesFallbackPrice = '29.000đ';
 
   /// Kích thước logic chuẩn của canvas (tỷ lệ 9:19.5 gần với đa số điện thoại hiện đại).
   static const double canvasWidth = 360.0;

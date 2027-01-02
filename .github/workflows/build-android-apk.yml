@@ -146,11 +146,11 @@ jobs:
           body: |
             Bản phát hành **Lì Xì QR 2027 ${{ steps.meta.outputs.tag }}** (Tết Đinh Mùi 2027 — Mùng 1: 06/02/2027)
 
+            - **Kho 38 mẫu nền thiệp Tết 2027**: giữ nguyên **8 mẫu Cơ bản miễn phí** + bổ sung **30 mẫu VIP** thiết kế riêng chia 3 nhóm (**Lịch sự**, **Hóm hỉnh**, **Trend giới trẻ**), tự căn khung VietQR tránh che linh vật & gợi ý câu chúc 1 chạm.
+            - **Gói VIP In-App Purchase** chuẩn App Store / Google Play (mua 1 lần trọn đời + Khôi phục giao dịch, cho phép xem trước mẫu VIP trực tiếp với mã QR).
             - Tạo mã **VietQR chuẩn EMVCo / NAPAS 247** 100% offline kèm lời chúc Tết hiển thị sẵn trong nội dung chuyển khoản ngân hàng.
-            - **Studio Canvas** kéo thả, ghép ảnh gia đình, 8 mẫu nền Tết, 8 sticker SVG, tùy chọn ẩn/hiện số tài khoản, cảnh báo QR nhỏ và vùng đồng hồ màn hình khóa.
-            - **Android:** 1 nút tự đặt làm hình nền (Màn hình khóa / Chính / Cả hai).
-            - **iOS:** Lưu ảnh chuẩn tỷ lệ + hướng dẫn 3 bước đặt hình nền.
-            - Gợi ý câu chúc Tết & lời cảm ơn lì xì **Hybrid Online/Offline**.
+            - **Mini-Games Tết 2027**: Bầu Cua 3D HD & Lô Tô Pro 1–90 (giọng đọc nữ + pháo hoa khi KINH).
+            - **Android:** 1 nút tự đặt làm hình nền (Màn hình khóa / Chính / Cả hai). **iOS:** Lưu ảnh chuẩn tỷ lệ + hướng dẫn 3 bước.
           files: lixi_qr_2027/build-apk/LiXiQR2027-v${{ steps.meta.outputs.version }}-android.apk
           draft: false
           prerelease: false

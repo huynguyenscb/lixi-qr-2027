@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lixi_qr_2027/features/canvas_editor/domain/tet_template.dart';
 
-/// Vẽ nền template Tết Đinh Mùi 2027 hoàn toàn bằng vector/gradient (100% offline, nét ở mọi độ phân giải).
+/// Vẽ nền template Tết Đinh Mùi 2027:
+/// - 8 mẫu cơ bản dùng vector/gradient (100% offline, sắc nét).
+/// - 30 mẫu VIP dùng ảnh minh họa độ phân giải cao (tỷ lệ 9:16).
 class TemplateBackground extends StatelessWidget {
   const TemplateBackground({super.key, required this.template});
 
@@ -11,6 +13,29 @@ class TemplateBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (template.isIllustrated) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [template.primaryColor, template.secondaryColor],
+          ),
+        ),
+        child: Image.asset(
+          template.imageAsset!,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, __, ___) => CustomPaint(
+            painter: _TetPatternPainter(template: template),
+            size: Size.infinite,
+          ),
+        ),
+      );
+    }
+
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -85,6 +110,7 @@ class _TetPatternPainter extends CustomPainter {
       case TetPatternStyle.fireworks:
         _drawFireworkBursts(canvas, size);
       case TetPatternStyle.minimalist:
+      case TetPatternStyle.artwork:
         _drawMinimalAccents(canvas, size);
     }
   }
